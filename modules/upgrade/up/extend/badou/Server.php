@@ -172,7 +172,9 @@ class Server
 
     public static function saveUserInfo($uid, $token)
     {
-        Cache::set('bd_u', ['uid' => $uid, 'token' => $token]);
+        if (!Cache::set('bd_u', ['uid' => (int)$uid, 'token' => (string)$token])) {
+            throw new \RuntimeException('登录状态保存失败');
+        }
     }
 
     /**

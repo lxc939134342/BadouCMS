@@ -153,6 +153,10 @@
     <a href="#" class="layui-icon layui-icon-shrink-right"></a>
   </div>
 
+  {foreach :hook('admin_body_end', ['auth' => $auth], true) as $hook} {$hook|raw}
+  {/foreach}
+
+
   <!-- 框 架 初 始 化 -->
   <script>
     layui.use(["admin", "jquery", "drawer", "badou", "toast"], function () {
@@ -211,8 +215,6 @@
       // admin.message(function (id, title, context, form) {});
     });
   </script>
-  {foreach :hook('admin_body_end', ['auth' => $auth], true) as $hook} {$hook|raw}
-  {/foreach}
 </body>
 
 </html>
