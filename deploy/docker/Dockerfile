@@ -14,6 +14,9 @@ RUN apt-get update \
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY php.ini /usr/local/etc/php/conf.d/zz-badoucms.ini
 COPY php-fpm.conf /usr/local/etc/php-fpm.d/zz-badoucms.conf
+COPY entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 WORKDIR /var/www/html
+ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["php-fpm"]

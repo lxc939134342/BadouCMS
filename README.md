@@ -23,7 +23,7 @@
 
 ### 官网地址
 
-部署文档：[AI Agent 宝塔安装与 FPM／CLI 使用](docs/AI-Agent-宝塔部署.md)、[当前框架 Docker 部署](docs/Docker部署.md)。Docker 配置入口为项目根目录 `compose.yaml`。
+部署文档：[Docker 一键部署](docs/Docker部署.md)（`docker compose up -d --build` 即可启动，配置见根目录 `docker-compose.yml`）、[AI Agent 宝塔安装与 FPM／CLI 使用](docs/AI-Agent-宝塔部署.md)。
 
 http://www.badoucms.com/
 

@@ -1,3 +1,10 @@
+# BadouCMS 一键部署
+#
+#   docker compose up -d --build
+#
+# 启动后访问 http://服务器IP:8080 进入网页安装器，
+# 数据库地址填 mysql，端口 3306，账号密码见下方 mysql 服务的 MYSQL_* 值。
+# 需要自定义数据库，直接修改下面 mysql.environment 的值即可，无需 .env 文件。
 name: badoucms
 
 x-php: &php
@@ -27,7 +34,7 @@ services:
   nginx:
     image: nginx:stable-alpine
     ports:
-      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80"
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-8080}:80"
     volumes:
       - ./:/var/www/html:ro
       - ./deploy/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
@@ -37,13 +44,13 @@ services:
     logging: *logging
 
   mysql:
-    image: mysql:8.4
+    image: mysql:5.7
     environment:
       TZ: Asia/Shanghai
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-badouadmin}
-      MYSQL_USER: ${MYSQL_USER:-badouadmin}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在 deploy/docker/.env 中设置数据库密码}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 deploy/docker/.env 中设置数据库 root 密码}
+      MYSQL_DATABASE: badouadmin
+      MYSQL_USER: badouadmin
+      MYSQL_PASSWORD: badouadmin
+      MYSQL_ROOT_PASSWORD: badouadmin123
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     volumes:
       - mysql-data:/var/lib/mysql
