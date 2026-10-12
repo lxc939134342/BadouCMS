@@ -48,3 +48,11 @@ SET @badou_upgrade_sql = IF(
 PREPARE badou_upgrade_stmt FROM @badou_upgrade_sql;
 EXECUTE badou_upgrade_stmt;
 DEALLOCATE PREPARE badou_upgrade_stmt;
+
+-- 2.4.0 登录页配置
+INSERT IGNORE INTO `__PREFIX__config` (`name`, `group`, `title`, `tip`, `type`, `value`, `content`, `rule`, `extend`, `allow_del`, `weigh`) VALUES ('login_background', 'basics', '登录页背景图', '建议尺寸 1920×1080 px（16:9）', 'image', '/assets/images/background.svg', '', '', '', 1, 120);
+INSERT IGNORE INTO `__PREFIX__config` (`name`, `group`, `title`, `tip`, `type`, `value`, `content`, `rule`, `extend`, `allow_del`, `weigh`) VALUES ('login_head_image', 'basics', '登录表单头部图片', '建议尺寸 1200×310 px（约 4:1）', 'image', '/assets/images/login-head.svg', '', '', '', 1, 119);
+INSERT IGNORE INTO `__PREFIX__config` (`name`, `group`, `title`, `tip`, `type`, `value`, `content`, `rule`, `extend`, `allow_del`, `weigh`) VALUES ('login_title', 'basics', '登录页标题', '', 'string', 'BadouCMS 2.4', '', '', '', 1, 118);
+INSERT IGNORE INTO `__PREFIX__config` (`name`, `group`, `title`, `tip`, `type`, `value`, `content`, `rule`, `extend`, `allow_del`, `weigh`) VALUES ('login_description', 'basics', '登录页描述', '', 'string', '化繁为简，返璞归真，扩展灵活', '', '', '', 1, 117);
+UPDATE `__PREFIX__config` SET `tip` = '建议尺寸 1920×1080 px（16:9）' WHERE `name` = 'login_background';
+UPDATE `__PREFIX__config` SET `tip` = '建议尺寸 1200×310 px（约 4:1）' WHERE `name` = 'login_head_image';

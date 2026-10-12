@@ -360,6 +360,10 @@ INSERT INTO `bd_config` (`id`, `name`, `group`, `title`, `tip`, `type`, `value`,
 INSERT INTO `bd_config` (`id`, `name`, `group`, `title`, `tip`, `type`, `value`, `content`, `rule`, `extend`, `allow_del`, `weigh`) VALUES (39, 'close_site', 'basics', '网站状态', '', 'radio', '1', '[\"\\u5173\\u95ed\",\"\\u5f00\\u542f\"]', '', '', 1, 991);
 INSERT INTO `bd_config` (`id`, `name`, `group`, `title`, `tip`, `type`, `value`, `content`, `rule`, `extend`, `allow_del`, `weigh`) VALUES (40, 'close_site_note', 'basics', '关站提示', '', 'textarea', '', '', '', '', 1, 990);
 INSERT INTO `bd_config` (`id`, `name`, `group`, `title`, `tip`, `type`, `value`, `content`, `rule`, `extend`, `allow_del`, `weigh`) VALUES (41, 'usercenter', 'user', '会员中心', '', 'switch', '1', '', '', '', 1, 0);
+INSERT INTO `bd_config` (`id`, `name`, `group`, `title`, `tip`, `type`, `value`, `content`, `rule`, `extend`, `allow_del`, `weigh`) VALUES (42, 'login_background', 'basics', '登录页背景图', '建议尺寸 1920×1080 px（16:9）', 'image', '/assets/images/background.svg', '', '', '', 1, 120);
+INSERT INTO `bd_config` (`id`, `name`, `group`, `title`, `tip`, `type`, `value`, `content`, `rule`, `extend`, `allow_del`, `weigh`) VALUES (43, 'login_head_image', 'basics', '登录表单头部图片', '建议尺寸 1200×310 px（约 4:1）', 'image', '/assets/images/login-head.svg', '', '', '', 1, 119);
+INSERT INTO `bd_config` (`id`, `name`, `group`, `title`, `tip`, `type`, `value`, `content`, `rule`, `extend`, `allow_del`, `weigh`) VALUES (44, 'login_title', 'basics', '登录页标题', '', 'string', 'BadouCMS 2.4', '', '', '', 1, 118);
+INSERT INTO `bd_config` (`id`, `name`, `group`, `title`, `tip`, `type`, `value`, `content`, `rule`, `extend`, `allow_del`, `weigh`) VALUES (45, 'login_description', 'basics', '登录页描述', '', 'string', '化繁为简，返璞归真，扩展灵活', '', '', '', 1, 117);
 COMMIT;
 
 -- ----------------------------
