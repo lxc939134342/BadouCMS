@@ -14,20 +14,20 @@
   <body>
     <div
       class="login-page"
-      style="background-image: url(__CDN__/assets/images/background.svg)"
+      style="background-image: url('{$loginBackground|htmlspecialchars}')"
     >
       <div class="layui-row">
         <div class="layui-col-sm12 layui-col-xs12 login-form">
           <div class="login-head">
-            <img src="__CDN__/assets/images/login-head.svg" alt="" />
+            <img src="{$loginHeadImage|htmlspecialchars}" alt="{$loginTitle|htmlspecialchars}" />
           </div>
           <div class="layui-form">
             <div class="form-center">
               <div class="form-center-box">
                 <div class="top-log-title">
-                  <span>BadouCMS 2.3</span>
+                  <span>{$loginTitle|htmlspecialchars}</span>
                 </div>
-                <div class="top-desc">化繁为简，返璞归真，扩展灵活</div>
+                <div class="top-desc">{$loginDescription|htmlspecialchars}</div>
                 <div style="margin-top: 25px">
                   <div class="layui-form-item">
                     <div class="layui-input-wrap">

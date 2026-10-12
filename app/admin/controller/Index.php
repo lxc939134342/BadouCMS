@@ -155,6 +155,26 @@ class Index extends Backend
                 $this->error($msg, $url, ['token' => $this->request->buildToken()]);
             }
         }
+        if (!$this->isAjax()) {
+            $values = [
+                'login_background' => '/assets/images/background.svg',
+                'login_head_image' => '/assets/images/login-head.svg',
+                'login_title' => 'BadouCMS 2.4',
+                'login_description' => '化繁为简，返璞归真，扩展灵活',
+            ];
+            $savedValues = get_sys_config('', 'basics');
+            foreach (array_keys($values) as $name) {
+                if (is_array($savedValues) && array_key_exists($name, $savedValues)) {
+                    $values[$name] = $savedValues[$name];
+                }
+            }
+            $this->view->assign([
+                'loginBackground' => cdnurl($values['login_background']),
+                'loginHeadImage' => cdnurl($values['login_head_image']),
+                'loginTitle' => $values['login_title'],
+                'loginDescription' => $values['login_description'],
+            ]);
+        }
         $this->view->assign('keephour', seconds_to_human($admin_keep_time, '小时'));
         return $this->view->fetch();
     }
