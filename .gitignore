@@ -21,9 +21,6 @@ moduledev
 !/modules/nkeditor
 !/modules/upgrade
 !/modules/aiagent
-.cursor/
-.roo/
-.claude/
 CLAUDE.md
 AGENTS.md
 .agents/*
