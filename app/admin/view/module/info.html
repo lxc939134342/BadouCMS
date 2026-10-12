@@ -143,6 +143,7 @@
                     action: action,
                 },
             }, function (data, ret) {
+                top.layui.admin.menuRender(top.layui.admin.readConfig());
                 iframeRefresh();
             })
         })
@@ -160,6 +161,7 @@
             }
 
             install(name, version, false,function(){
+                top.layui.admin.menuRender(top.layui.admin.readConfig());
                 iframeRefresh();
             });
         });

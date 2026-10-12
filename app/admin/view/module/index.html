@@ -678,6 +678,7 @@
           if (typeof success === "function") {
             success(data, ret);
           }
+          top.layui.admin.menuRender(top.layui.admin.readConfig());
           bdTable.api.events.toolbar.refresh();
           return false;
         },
@@ -861,6 +862,7 @@
         function (data, ret) {
           layer.closeAll();
           bdTable.api.events.toolbar.refresh();
+          top.layui.admin.menuRender(top.layui.admin.readConfig());
           toast.success({
             message: ret.msg,
           });
