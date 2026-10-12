@@ -124,8 +124,8 @@ class AdminAuth extends Auth
             }
 
             $ip = request()->ip();
-            //IP有变动
-            if ($admin->login_ip != $ip) {
+            // IP有变动
+            if (Config::get('badouadmin.loginip_check', true) && $admin->login_ip != $ip) {
                 return false;
             }
 
@@ -266,7 +266,7 @@ class AdminAuth extends Auth
             }
         }
         //判断管理员IP是否变动
-        if (Config::get('badouadmin.loginip_check')) {
+        if (Config::get('badouadmin.loginip_check', true)) {
             if (!isset($admin['login_ip']) || $admin['login_ip'] != request()->ip()) {
                 $this->logout();
                 return false;

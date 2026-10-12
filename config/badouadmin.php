@@ -11,6 +11,8 @@ return [
     'admin_failure_lock_time' => 86400,
     //后台登录保持时间 默认1天（单位秒）
     'admin_keep_time' => 86400,
+    //后台登录IP校验（CDN/代理环境可关闭）
+    'loginip_check' => false,
     //登录验证码
     'admin_login_captcha' => true,
     //后台登录提示
