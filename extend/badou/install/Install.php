@@ -13,6 +13,7 @@
 namespace badou\install;
 
 use badou\Random;
+use badou\Server;
 use badou\Version;
 use think\Exception;
 use think\facade\Db;
@@ -219,11 +220,60 @@ class Install
             throw new Exception(__('File has no write permission:%s', ['config/' . self::$buildConfigFileName]));
         }
 
+        $this->installBundledModules();
+
         // 建立安装锁文件
         $result = @file_put_contents(public_path() . self::$lockFileName, date('Y-m-d H:i:s'));
         if (!$result) {
             throw new Exception(__('File has no write permission:%s', ['public/' . self::$lockFileName]));
         }
+    }
+
+    /** 初始化随框架发布的内置模块。 */
+    protected function installBundledModules(): void
+    {
+        $manifestFile = $this->installPath . 'bundled-modules.json';
+        $moduleNames = is_file($manifestFile)
+            ? json_decode((string)file_get_contents($manifestFile), true)
+            : [];
+        if (!is_array($moduleNames)) {
+            throw new Exception('内置模块清单格式错误');
+        }
+
+        if (!defined('MODULE_PATH')) {
+            define('MODULE_PATH', root_path() . 'modules' . DIRECTORY_SEPARATOR);
+        }
+
+        foreach (array_unique($moduleNames) as $name) {
+            $name = (string)$name;
+            if (!preg_match('/^[a-zA-Z0-9]+$/', $name) || !is_dir(MODULE_PATH . $name)) {
+                throw new Exception('内置模块不存在：' . $name);
+            }
+
+            $moduleClass = Server::getModuleClass($name);
+            if (!$moduleClass) {
+                throw new Exception('内置模块入口不存在：' . $name);
+            }
+
+            $module = new $moduleClass();
+            if (method_exists($module, 'install') && $module->install() === false) {
+                throw new Exception('内置模块安装失败：' . $name);
+            }
+
+            if (is_file(MODULE_PATH . $name . DIRECTORY_SEPARATOR . 'install.sql')) {
+                Server::importsql($name, null, true);
+            }
+
+            if (method_exists($module, 'enable') && $module->enable() === false) {
+                throw new Exception('内置模块启用失败：' . $name);
+            }
+
+            $info = Server::getModuleInfo($name, true);
+            $info['state'] = 1;
+            Server::setModuleInfo($name, $info);
+        }
+
+        Server::clearInstalldModuleListCache();
     }
 
     /**
