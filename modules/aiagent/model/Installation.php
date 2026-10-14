@@ -9,6 +9,41 @@ use think\facade\Cache;
 
 class Installation
 {
+    public static function installConfig(): void
+    {
+        $source = dirname(__DIR__) . '/config/agent.php';
+        $target = root_path() . 'config/agent.php';
+        if (is_file($target)) {
+            // 新框架随后会复制整个 config，先保留站点现有配置，避免被默认值覆盖。
+            if (is_file($source) && !copy($target, $source)) {
+                throw new \RuntimeException('无法保留 AI 助手现有配置');
+            }
+            return;
+        }
+        if (!is_file($source)) {
+            throw new \RuntimeException('AI 助手安装包缺少 config/agent.php');
+        }
+        if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0755, true)) {
+            throw new \RuntimeException('无法创建项目 config 目录');
+        }
+        if (!copy($source, $target)) {
+            throw new \RuntimeException('无法写入项目 config/agent.php，请检查目录权限');
+        }
+    }
+
+    public static function collectConfig(): void
+    {
+        $source = root_path() . 'config/agent.php';
+        if (!is_file($source)) return;
+        $target = dirname(__DIR__) . '/config/agent.php';
+        if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0755, true)) {
+            throw new \RuntimeException('无法创建 AI 助手配置目录');
+        }
+        if (!copy($source, $target) || !unlink($source)) {
+            throw new \RuntimeException('无法收回 AI 助手配置，请检查目录权限');
+        }
+    }
+
     public static function installSchema(): void
     {
         Server::importsql('aiagent', null, true);

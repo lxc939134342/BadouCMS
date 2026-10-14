@@ -33,6 +33,12 @@ class Runtime
         Config::set($merged, 'agent');
     }
 
+    public static function hasBodyHook(): bool
+    {
+        $shell = root_path() . 'app/admin/view/index/index.html';
+        return is_file($shell) && preg_match('/\bhook\s*\(\s*[\'"]admin_body_end[\'"]/', file_get_contents($shell)) === 1;
+    }
+
     private static function checkHost(): void
     {
         if (PHP_VERSION_ID < 80100 || PHP_VERSION_ID >= 80500) {
@@ -43,15 +49,10 @@ class Runtime
                 throw new \RuntimeException('AI 后台助手缺少 PHP 扩展：' . $extension);
             }
         }
-        foreach (['GuzzleHttp\\Client', 'PhpOffice\\PhpSpreadsheet\\Reader\\Xlsx',
-            'app\\common\\service\\TableDesignService', 'app\\admin\\command\\Crud'] as $class) {
+        foreach (['GuzzleHttp\\Client', 'PhpOffice\\PhpSpreadsheet\\Reader\\Xlsx'] as $class) {
             if (!class_exists($class)) {
                 throw new \RuntimeException('AI 后台助手缺少框架组件，请先更新 BadouCMS：' . $class);
             }
-        }
-        $shell = root_path() . 'app/admin/view/index/index.html';
-        if (!is_file($shell) || !str_contains(file_get_contents($shell), "hook('admin_body_end'")) {
-            throw new \RuntimeException('后台模板缺少 admin_body_end 钩子，请按插件 README 更新后台入口');
         }
         if (InstalledVersions::isInstalled('neuron-core/neuron-ai')
             && ltrim((string)InstalledVersions::getPrettyVersion('neuron-core/neuron-ai'), 'v') !== '4.0.0') {

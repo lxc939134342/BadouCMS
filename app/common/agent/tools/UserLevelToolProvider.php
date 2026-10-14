@@ -10,6 +10,8 @@ class UserLevelToolProvider extends AbstractAgentToolProvider
 {
     public function agentTools(): array
     {
+        if (!class_exists(\app\admin\model\UserLevel::class)
+            || !class_exists(\app\admin\validate\UserLevel::class)) return [];
         $levels = new UserLevelAgentService();
 
         return [

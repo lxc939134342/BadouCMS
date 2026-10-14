@@ -24,6 +24,9 @@ class CrudToolProvider extends AbstractAgentToolProvider
 
     public function agentTools(): array
     {
+        // 旧框架没有表设计和新版 CRUD，仅跳过这些工具，其他助手功能仍可使用。
+        if (!class_exists(\app\common\service\TableDesignService::class)
+            || !class_exists(\app\admin\command\Crud::class)) return [];
         $properties = [
             ['name' => 'table', 'type' => 'string', 'description' => '新表名，不带数据库前缀，snake_case', 'required' => true],
             ['name' => 'title', 'type' => 'string', 'description' => '中文功能及菜单名称', 'required' => true],
