@@ -229,6 +229,17 @@
       }
       return where;
     };
+    // 替换或追加 URL 参数（已存在则替换值，不存在则追加）
+    var setUrlParam = function (url, paramName, paramValue) {
+      var regex = new RegExp("([?&])" + paramName + "=[^&]*");
+      if (regex.test(url)) {
+        // 如果已存在，替换参数值
+        return url.replace(regex, "$1" + paramName + "=" + paramValue);
+      }
+      // 如果不存在，添加参数
+      var separator = url.indexOf("?") !== -1 ? "&" : "?";
+      return url + separator + paramName + "=" + paramValue;
+    };
     // 按栏目刷新列表
     var reloadTableBySort = function (scode, mcode) {
       bdTable.table.reloadData(bdTable.initTable.config.id, {
@@ -241,17 +252,6 @@
       if (!scode) {
         return;
       }
-      // 检查URL中是否已包含该参数
-      var setUrlParam = function (url, paramName, paramValue) {
-        var regex = new RegExp("([?&])" + paramName + "=[^&]*");
-        if (regex.test(url)) {
-          // 如果已存在，替换参数值
-          return url.replace(regex, "$1" + paramName + "=" + paramValue);
-        }
-        // 如果不存在，添加参数
-        var separator = url.indexOf("?") !== -1 ? "&" : "?";
-        return url + separator + paramName + "=" + paramValue;
-      };
       bdTable.extend.add_url = setUrlParam(
         bdTable.extend.add_url,
         "scode",
@@ -272,6 +272,31 @@
         "scode",
         scode,
       );
+    };
+    /**
+     * 点击栏目后同步地址栏（用 replaceState，不新增历史记录）
+     * 刷新、复制链接时仍停留在当前栏目
+     */
+    var updateUrlScode = function (scode) {
+      if (!scode || !window.history || !window.history.replaceState) {
+        return;
+      }
+      // 统一用 ?scode=xxx 表述，顺带清掉路径式的 /scode/xxx
+      var pathname = window.location.pathname.replace(/\/scode\/[^/?#]+/, "");
+      var search = setUrlParam(
+        window.location.search,
+        "scode",
+        encodeURIComponent(scode),
+      );
+      try {
+        window.history.replaceState(
+          null,
+          "",
+          pathname + search + window.location.hash,
+        );
+      } catch (e) {
+        // 沙箱 iframe 等不允许改写地址的场景，忽略即可
+      }
     };
 
     bdTable.render({
@@ -424,6 +449,7 @@
               obj.elem.addClass("active");
               var data = obj.data;
 
+              updateUrlScode(data.scode);
               updateSortUrls(data.scode);
               reloadTableBySort(data.scode, data.mcode);
             },
