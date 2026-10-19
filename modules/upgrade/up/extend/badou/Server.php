@@ -441,6 +441,214 @@ class Server
     }
 
     /**
+     * 读取模块声明的依赖
+     *
+     * 依赖写在模块根目录 depend.php 中，返回数组，键为模块名，值为版本约束：
+     * ['cms' => '>=2.4.0', 'inquiry' => '*']，也支持 ['cms'] 这类简写。
+     * 版本约束支持 *、>=、>、<=、<、==、=、!=；只写版本号时按最低版本处理。
+     *
+     * @param string $name 模块名称
+     * @return array 模块名 => 版本约束
+     */
+    public static function getDependList(string $name): array
+    {
+        $list = [];
+        // 模块名只允许字母数字下划线，避免 include 拼出越界路径
+        if (!$name || !preg_match('/^[a-zA-Z0-9_]+$/', $name)) {
+            return $list;
+        }
+
+        $dependFile = self::getModuleDir($name) . 'depend.php';
+        if (!is_file($dependFile)) {
+            return $list;
+        }
+
+        // depend.php 只返回纯数组，重复调用不会产生副作用
+        $depend = include $dependFile;
+        if (!is_array($depend)) {
+            return $list;
+        }
+
+        foreach ($depend as $key => $value) {
+            // ['cms'] 简写展开为 ['cms' => '*']
+            if (is_int($key)) {
+                $key   = $value;
+                $value = '*';
+            }
+            $key = trim((string)$key);
+            if ($key === '') {
+                continue;
+            }
+            $list[$key] = trim((string)$value) ?: '*';
+        }
+
+        return $list;
+    }
+
+    /**
+     * 匹配依赖的版本约束
+     *
+     * @param string $current    模块当前版本
+     * @param string $constraint 版本约束
+     * @return boolean
+     */
+    public static function matchDependVersion(string $current, string $constraint): bool
+    {
+        $constraint = trim($constraint);
+        if ($constraint === '' || $constraint === '*') {
+            return true;
+        }
+
+        $current = trim($current);
+        if ($current === '') {
+            return false;
+        }
+
+        if (preg_match('/^(>=|<=|!=|==|>|<|=)\s*(.+)$/', $constraint, $matches)) {
+            $operator = $matches[1] === '=' ? '==' : $matches[1];
+            return version_compare($current, trim($matches[2]), $operator);
+        }
+
+        // 未指定运算符时视为最低版本
+        return version_compare($current, $constraint, '>=');
+    }
+
+    /**
+     * 校验模块依赖是否已安装、已启用且版本满足
+     *
+     * @param string $name 模块名称
+     * @return boolean
+     * @throws ModuleException 依赖不满足时抛出，错误码 -4
+     */
+    public static function checkDepend(string $name): bool
+    {
+        $dependList = self::getDependList($name);
+        if (!$dependList) {
+            return true;
+        }
+
+        $installed = self::getInstalldModuleList();
+        $missing   = [];
+
+        foreach ($dependList as $dependName => $constraint) {
+            // 不允许依赖自身
+            if (strcasecmp($dependName, $name) === 0) {
+                continue;
+            }
+
+            $module = [];
+            foreach ($installed as $moduleName => $moduleInfo) {
+                if (strcasecmp((string)$moduleName, $dependName) === 0) {
+                    $module = $moduleInfo;
+                    break;
+                }
+            }
+
+            $item = [
+                'name'    => $dependName,
+                'title'   => $module['title'] ?? $dependName,
+                'need'    => $constraint,
+                'current' => (string)($module['version'] ?? ''),
+            ];
+
+            if (!$module) {
+                $item['reason'] = 'missing';
+                $missing[]      = $item;
+                continue;
+            }
+
+            // 只装不启用同样不满足，装完运行时会直接报错
+            if ((int)($module['state'] ?? 0) !== 1) {
+                $item['reason'] = 'disabled';
+                $missing[]      = $item;
+                continue;
+            }
+
+            if (!self::matchDependVersion($item['current'], $constraint)) {
+                $item['reason'] = 'version';
+                $missing[]      = $item;
+            }
+        }
+
+        if ($missing) {
+            throw new ModuleException(self::dependMessage($missing), -4, ['depend' => $missing]);
+        }
+
+        return true;
+    }
+
+    /**
+     * 校验模块是否被其它已启用模块依赖（禁用、卸载前调用）
+     *
+     * @param string $name 模块名称
+     * @return boolean
+     * @throws ModuleException 被依赖时抛出，错误码 -5
+     */
+    public static function checkDependReverse(string $name): bool
+    {
+        $blockers = [];
+
+        foreach (self::getInstalldModuleList() as $moduleName => $module) {
+            if (strcasecmp((string)$moduleName, $name) === 0) {
+                continue;
+            }
+            // 已禁用的模块不会调用被依赖模块，不必阻拦
+            if ((int)($module['state'] ?? 0) !== 1) {
+                continue;
+            }
+
+            foreach (self::getDependList($moduleName) as $dependName => $constraint) {
+                if (strcasecmp($dependName, $name) === 0) {
+                    $blockers[] = [
+                        'name'  => $moduleName,
+                        'title' => $module['title'] ?? $moduleName,
+                    ];
+                    break;
+                }
+            }
+        }
+
+        if ($blockers) {
+            throw new ModuleException(
+                '该模块正被以下已启用模块依赖，请先禁用或卸载它们：' . implode('、', array_column($blockers, 'title')),
+                -5,
+                ['reverse' => $blockers]
+            );
+        }
+
+        return true;
+    }
+
+    /**
+     * 组装依赖不满足时的提示文案
+     *
+     * @param array $missing
+     * @return string
+     */
+    protected static function dependMessage(array $missing): string
+    {
+        $parts = [];
+        foreach ($missing as $item) {
+            // 标题与模块名相同时不重复展示
+            $label = $item['title'] === $item['name']
+                ? $item['name']
+                : $item['title'] . '(' . $item['name'] . ')';
+            switch ($item['reason']) {
+                case 'missing':
+                    $parts[] = $label . ' 未安装';
+                    break;
+                case 'disabled':
+                    $parts[] = $label . ' 未启用';
+                    break;
+                default:
+                    $parts[] = $label . ' 版本不满足，需要 ' . $item['need'] . '，当前 ' . $item['current'];
+            }
+        }
+
+        return '依赖模块不满足：' . implode('；', $parts);
+    }
+
+    /**
      * 是否有冲突
      *
      * @param string $name 模块名称
@@ -532,6 +740,9 @@ class Server
             // 检查模块是否完整
             Server::check($name);
 
+            // 依赖模块必须已安装并启用，避免装完到运行时才报错
+            Server::checkDepend($name);
+
             if (!$force) {
                 Server::noconflict($name);
             }
@@ -595,6 +806,8 @@ class Server
 
         if (!$force) {
             Server::noconflict($name);
+            // 被其它已启用模块依赖时禁止卸载
+            Server::checkDependReverse($name);
         }
 
         // 移除模块全局资源文件
@@ -637,6 +850,9 @@ class Server
         if (!$name || !is_dir(MODULE_PATH . $name)) {
             throw new Exception(__('Module not exists'));
         }
+
+        // 依赖模块被禁用或卸载后，不允许再启用本模块
+        self::checkDepend($name);
 
         // 先检查文件权限，强制覆盖和官网授权都不能放行框架核心配置。
         self::getGlobalFiles($name);
@@ -771,6 +987,8 @@ class Server
 
         if (!$force) {
             Server::noconflict($name);
+            // 被其它已启用模块依赖时禁止禁用
+            Server::checkDependReverse($name);
         }
 
         if (config('badouadmin.backup_global_files')) {
@@ -911,6 +1129,9 @@ class Server
             // 移除临时文件
             @unlink($tmpFile);
         }
+
+        // 升级包可能变更依赖声明，重新校验
+        self::checkDepend($name);
 
         // 备份模块数据
         $backupdir = root_path() . 'runtime' . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR;
