@@ -22,4 +22,22 @@ class Request extends \think\Request
 
         return strtolower((string) parse_url((string) config('badouadmin.app_url'), PHP_URL_SCHEME)) === 'https';
     }
+
+    /**
+     * 复用当前 Session 中的令牌，避免同页面多次生成导致前端持有旧令牌。
+     * 令牌为空时才生成新值，返回值即 Session 中保存的值。
+     */
+    public function buildToken(string $name = '__token__', $type = 'md5'): string
+    {
+        $session = $this->session ?: \think\facade\Session::class;
+        $token = (string) $session::get($name);
+
+        if ($token === '') {
+            $type = is_callable($type) ? $type : 'md5';
+            $token = call_user_func($type, $this->server('REQUEST_TIME_FLOAT'));
+            $session::set($name, $token);
+        }
+
+        return $token;
+    }
 }

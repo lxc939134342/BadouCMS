@@ -183,14 +183,24 @@ class Frontend extends BaseController
      */
     protected function token()
     {
-        $check = $this->request->checkToken('__token__');
-        // 刷新token
-        $token = $this->request->buildToken();
+        $tokenName = '__token__';
+        $token = $this->request->param($tokenName);
+        if (!$token) {
+            $token = $this->request->header($tokenName);
+        }
+        if (!$token) {
+            $token = $this->request->header('x-csrf-token');
+        }
+
+        $sessionToken = \think\facade\Session::get($tokenName);
+        $check = $token && $sessionToken && hash_equals((string) $sessionToken, (string) $token);
+
+        $token = $this->request->buildToken($tokenName);
         if ($this->request->isAjax()) {
-            header('__token__: ' . $token);
+            header($tokenName . ': ' . $token);
         }
         if (false === $check) {
-            $this->error('令牌错误！', '', ['__token__' => $token]);
+            $this->error('令牌错误！', '', [$tokenName => $token]);
         }
     }
 
