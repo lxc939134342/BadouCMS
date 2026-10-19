@@ -29,13 +29,13 @@ class Request extends \think\Request
      */
     public function buildToken(string $name = '__token__', $type = 'md5'): string
     {
-        $session = $this->session ?: \think\facade\Session::class;
-        $token = (string) $session::get($name);
+        $session = $this->session ?: app('session');
+        $token = (string) $session->get($name);
 
         if ($token === '') {
             $type = is_callable($type) ? $type : 'md5';
             $token = call_user_func($type, $this->server('REQUEST_TIME_FLOAT'));
-            $session::set($name, $token);
+            $session->set($name, $token);
         }
 
         return $token;
