@@ -17,7 +17,11 @@ class Runtime
     public static function boot(): void
     {
         self::checkHost();
-        require_once dirname(__DIR__) . '/vendor/autoload.php';
+        $autoload = dirname(__DIR__) . '/vendor/autoload.php';
+        if (!is_file($autoload)) {
+            throw new \RuntimeException('AI 后台助手缺少依赖文件 vendor/autoload.php。请重新下载完整插件包；源码部署时可在 modules/aiagent 目录执行 composer install 安装依赖。');
+        }
+        require_once $autoload;
         // 启用时使用根配置；安装阶段文件尚未迁移，读取安装包中的同一份配置。
         $configFile = root_path() . 'config/agent.php';
         if (!is_file($configFile)) $configFile = dirname(__DIR__) . '/config/agent.php';
@@ -42,11 +46,11 @@ class Runtime
     private static function checkHost(): void
     {
         if (PHP_VERSION_ID < 80100 || PHP_VERSION_ID >= 80500) {
-            throw new \RuntimeException('AI 后台助手当前支持 PHP 8.1—8.4');
+            throw new \RuntimeException('AI 后台助手当前支持 PHP 8.1—8.4，当前版本为 ' . PHP_VERSION . '。请切换网站所用的 PHP 版本并重启 PHP 服务。');
         }
         foreach (['curl', 'json', 'pdo', 'mbstring', 'zip', 'xmlreader'] as $extension) {
             if (!extension_loaded($extension)) {
-                throw new \RuntimeException('AI 后台助手缺少 PHP 扩展：' . $extension);
+                throw new \RuntimeException('AI 后台助手缺少 PHP 扩展：' . $extension . '。请在网站所用的 PHP 中启用该扩展，并重启 PHP 服务。');
             }
         }
         foreach (['GuzzleHttp\\Client', 'PhpOffice\\PhpSpreadsheet\\Reader\\Xlsx'] as $class) {

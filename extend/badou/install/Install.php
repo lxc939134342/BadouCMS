@@ -35,7 +35,7 @@ class Install
      * 需要的依赖版本
      */
     public static array $needDependentVersion = [
-        'php'  => '8.0.2',
+        'php'  => '8.1.0',
     ];
     /**
      * 配置文件

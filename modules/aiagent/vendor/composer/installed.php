@@ -1,0 +1,41 @@
+<?php return array(
+    'root' => array(
+        'name' => 'badoucms/aiagent',
+        'pretty_version' => 'dev-2.0-dev',
+        'version' => 'dev-2.0-dev',
+        'reference' => 'ac80efd45749401a8eab7c3afc1bf8c2cb22ef6f',
+        'type' => 'library',
+        'install_path' => __DIR__ . '/../../',
+        'aliases' => array(),
+        'dev' => false,
+    ),
+    'versions' => array(
+        'badoucms/aiagent' => array(
+            'pretty_version' => 'dev-2.0-dev',
+            'version' => 'dev-2.0-dev',
+            'reference' => 'ac80efd45749401a8eab7c3afc1bf8c2cb22ef6f',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../../',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+        'neuron-core/neuron-ai' => array(
+            'pretty_version' => '4.0.0',
+            'version' => '4.0.0.0',
+            'reference' => '53228ce17b1476aa07b36e82c878b3f5158eb670',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../neuron-core/neuron-ai',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+        'psr/event-dispatcher' => array(
+            'pretty_version' => '1.0.0',
+            'version' => '1.0.0.0',
+            'reference' => 'dbefd12671e8a14ec7f180cab83036ed26714bb0',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../psr/event-dispatcher',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+    ),
+);
