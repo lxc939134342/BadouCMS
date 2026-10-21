@@ -72,7 +72,7 @@ return [
     'upgrade_ignore_dirs' => ['/template/cms/default/', '/custom/'],
     // 升级时忽略升级的文件
     'upgrade_ignore_files' => [],
-    'version' => 'v2.4.0',
+    'version' => 'v2.4.1',
     'api_url' => 'https://sq.badoucms.com/',
     'module_init_key' => 'bW9kdWxlSW5pdA=='
 ];
