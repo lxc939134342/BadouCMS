@@ -29,7 +29,12 @@ class TaskWorker extends Command
             $output->error('AI 后台助手插件未启用');
             return 1;
         }
-        \modules\aiagent\library\Runtime::boot();
+        try {
+            \modules\aiagent\library\Runtime::boot();
+        } catch (\Throwable $e) {
+            $output->error('AI 助手暂不可用：' . $e->getMessage());
+            return 1;
+        }
         $this->prepareRuntime();
         
         if (function_exists('set_time_limit')) {

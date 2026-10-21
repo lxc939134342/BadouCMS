@@ -1,0 +1,61 @@
+{layout name="layout/default" /}
+
+<style>
+  .agent-environment { max-width: 760px; margin: 32px auto; padding: 0 16px; }
+  .agent-environment .layui-card-body { padding: 24px; }
+  .agent-environment h1 { margin-bottom: 12px; font-size: 22px; }
+  .agent-environment p { margin: 12px 0; line-height: 1.8; }
+  .agent-environment ul { padding-left: 22px; }
+  .agent-environment li { margin: 12px 0; line-height: 1.8; list-style: disc; overflow-wrap: anywhere; }
+  .agent-environment .agent-environment__help { margin: 20px 0; padding: 12px 16px; background: #f6f8fb; border-radius: 4px; }
+  .agent-environment .agent-environment__meta { color: #666; font-size: 13px; }
+  .agent-environment h2 { margin-top: 24px; font-size: 16px; }
+  .agent-environment .agent-environment__table { overflow-x: auto; }
+  .agent-environment .layui-table { min-width: 460px; }
+  .agent-environment .agent-environment__missing { background: #fff6f5; }
+  .agent-environment .agent-environment__missing td:last-child { color: #c0362c; font-weight: 600; }
+  .agent-environment .agent-environment__available { color: #16854b; }
+</style>
+
+<div class="agent-environment">
+  <div class="layui-card">
+    <div class="layui-card-body">
+      <h1>AI 助手还需要完成环境配置</h1>
+      <p>请完成以下配置后重新检测。你可以继续使用网站和后台的其他功能。</p>
+      <ul>
+        {volist name="environmentIssues" id="issue"}
+        <li>{$issue|htmlentities}</li>
+        {/volist}
+      </ul>
+      <h2>PHP 扩展检查</h2>
+      <div class="agent-environment__table">
+        <table class="layui-table" aria-label="AI 助手 PHP 扩展检测结果">
+          <thead>
+            <tr><th scope="col">扩展名称</th><th scope="col">用途</th><th scope="col">检测结果</th></tr>
+          </thead>
+          <tbody>
+            {volist name="extensionChecks" id="check"}
+            <tr{if !$check.available} class="agent-environment__missing"{/if}>
+              <td>{$check.name|htmlentities}</td>
+              <td>{$check.purpose|htmlentities}</td>
+              <td>{if $check.available}<span class="agent-environment__available">已启用</span>{else /}缺少，请安装或启用{/if}</td>
+            </tr>
+            {/volist}
+          </tbody>
+        </table>
+      </div>
+      <div class="agent-environment__help">
+        <p><strong>使用宝塔面板：</strong>先在「网站 → 当前网站 → PHP 版本」确认版本，再到「软件商店 → 对应 PHP → 设置 → 安装扩展」安装缺少的扩展，完成后重启对应的 PHP 服务。</p>
+        <p><strong>使用其他面板或虚拟主机：</strong>在网站的 PHP 设置中开启所列扩展；没有设置入口时，将上面的提示发给主机服务商或程序维护人员处理。</p>
+      </div>
+      <p class="agent-environment__meta">当前网站 PHP：{$phpVersion|htmlentities} · AI 助手支持 PHP 8.1—8.4。修改后点击重新检测，通过后自动进入 AI 助手。</p>
+      <button type="button" class="layui-btn layui-btn-normal" id="agent-environment-recheck">重新检测</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('agent-environment-recheck').addEventListener('click', function () {
+    window.location.reload();
+  });
+</script>

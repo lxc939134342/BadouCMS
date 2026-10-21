@@ -21,7 +21,7 @@
 - `install.sql`：五张 Agent 表；只创建缺失表，保留既有数据。
 - `vendor/`：Neuron AI 4.0.0 与 PSR Event Dispatcher 1.0.0，包含独立 Composer 自动加载器。
 
-ThinkPHP、Guzzle 和 PhpSpreadsheet 复用宿主框架。根 Composer 已移除 Neuron 专属依赖，SDK 由本插件启用时加载；PHP 当前支持 8.1—8.4。插件配置不会覆盖站点主动设置的 `agent` 运行时配置。
+ThinkPHP、Guzzle 和 PhpSpreadsheet 复用宿主框架。根 Composer 已移除 Neuron 专属依赖，SDK 由本插件在使用 AI 功能时加载；PHP 当前支持 8.1—8.4。插件配置不会覆盖站点主动设置的 `agent` 运行时配置。
 
 框架自动加载根目录 `config/agent.php`，后台与队列 worker 使用同一份配置。直接修改该文件即可；修改后需重启常驻 worker。安装阶段从安装包的 `config/agent.php` 加载，启用时迁移到根目录；禁用时将当前配置原样收回，并随插件打包。
 
@@ -30,6 +30,8 @@ ThinkPHP、Guzzle 和 PhpSpreadsheet 复用宿主框架。根 Composer 已移除
 CMS 的工具配置与任务保留在 `modules/cms/agent/`，通过现有工具注册接口接入，不合并旧的「AI 智能创作」插件。
 
 ## 安装与启停
+
+全站启动只注册 AI 入口和队列命令，不检查或加载 AI SDK；安装、启用插件也不以 AI 运行环境为前提。点击后台 AI 菜单或浮窗时才检查 PHP 版本、扩展和依赖，未满足的条件会集中显示在 AI 界面，并提供重新检测按钮。扩展检查包含 AI 及当前 PhpSpreadsheet 组件的扩展要求，逐项列出名称、用途和是否启用，缺失项突出显示。AI 接口和 CLI worker 执行前同样检查；配置完成后重新访问即可使用，不改变插件的启用状态，也不阻断安装向导和其他后台功能。
 
 兼容 2.3.5、2.3.4 的旧插件流程：安装时补写根目录 `config/agent.php`，已有配置保留；启用时补登记配置归属，禁用时收回当前配置，供重新启用和打包使用。后台有 `admin_body_end` 钩子时沿用钩子；缺少钩子时由插件 `bootstrap.php` 在已登录且有权限的后台首页 HTML 中插入助手入口，不修改后台模板，也不修改前台或接口响应。
 

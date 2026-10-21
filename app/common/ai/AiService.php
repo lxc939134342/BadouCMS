@@ -5,6 +5,7 @@ namespace app\common\ai;
 use app\common\agent\AgentContext;
 use app\common\agent\BaseAgent;
 use NeuronAI\Chat\Messages\UserMessage;
+use modules\aiagent\library\Runtime;
 
 /** 插件的一次性生成入口，默认不携带任何后台操作工具。 */
 class AiService
@@ -26,6 +27,10 @@ class AiService
         if ($context->adminId <= 0 || $permission === '' || !$context->auth->check($permission, $context->adminId)) {
             throw new \DomainException('当前后台账号没有使用该 AI 功能的权限');
         }
+        if (!Runtime::enabled()) {
+            throw new \DomainException('AI 后台助手插件未启用');
+        }
+        Runtime::boot();
         // 一次性生成不与聊天线程共享历史，也不继承自动批准设置。
         return new BaseAgent(new AgentContext($context->auth, $context->adminId, $context->tenantId, control: $context->control));
     }

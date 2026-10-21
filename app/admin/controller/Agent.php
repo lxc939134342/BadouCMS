@@ -18,6 +18,8 @@ use badou\Server;
 use think\facade\Log;
 use app\common\agent\model\AgentTask;
 use app\common\agent\queue\AgentTaskService;
+use modules\aiagent\library\Runtime;
+use think\exception\HttpResponseException;
 
 class Agent extends Backend
 {
@@ -26,10 +28,29 @@ class Agent extends Backend
     public function initialize()
     {
         parent::initialize();
-        if (!\modules\aiagent\library\Runtime::enabled()) {
+        if (!Runtime::enabled()) {
             $this->error('AI 后台助手插件未启用');
         }
-        \modules\aiagent\library\Runtime::boot();
+        try {
+            Runtime::boot();
+        } catch (\Throwable $e) {
+            // 仅在 AI 入口显示环境说明，接口请求仍沿用后台统一错误响应。
+            if ($this->request->isGet() && !$this->request->isAjax()
+                && strtolower($this->request->action()) === 'index') {
+                $issues = Runtime::environmentIssues();
+                if ($issues === []) {
+                    Log::error('AI 助手启动失败：{message}', ['message' => $e->getMessage()]);
+                    $issues[] = 'AI 助手依赖加载失败，请重新安装完整插件包；若仍无法使用，请联系程序维护人员查看错误日志。';
+                }
+                $content = $this->view->fetch('agent/environment', [
+                    'environmentIssues' => $issues,
+                    'extensionChecks' => Runtime::extensionChecks(),
+                    'phpVersion' => PHP_VERSION,
+                ]);
+                throw new HttpResponseException(response($content, 503));
+            }
+            $this->error('AI 助手暂不可用：' . $e->getMessage(), '', [], 0);
+        }
     }
 
     public function index()

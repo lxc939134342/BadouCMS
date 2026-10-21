@@ -12,7 +12,7 @@ class Aiagent
 {
     public function AppInit(): bool
     {
-        Runtime::boot();
+        // 全站启动只登记入口；AI 依赖在使用时检查，避免影响安装和其他模块。
         Event::listen('admin_body_end', static function (array $params): string {
             $auth = $params['auth'] ?? null;
             if (!Runtime::enabled() || !$auth || !$auth->check('agent/index')) {
@@ -33,7 +33,6 @@ class Aiagent
 
     public function install(): bool
     {
-        Runtime::boot();
         Installation::installSchema();
         Installation::ensureMenu();
         Installation::installConfig();
