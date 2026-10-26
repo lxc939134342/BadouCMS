@@ -1482,7 +1482,10 @@ class Server
             $parts = [];
             foreach (explode('/', str_replace('\\', '/', (string)$file)) as $part) {
                 if ($part === '' || $part === '.') continue;
-                if ($part === '..') { array_pop($parts); continue; }
+                if ($part === '..') {
+                    array_pop($parts);
+                    continue;
+                }
                 $parts[] = strtolower($part);
             }
             $path = implode('/', $parts);
