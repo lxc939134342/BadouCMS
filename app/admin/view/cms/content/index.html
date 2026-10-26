@@ -538,13 +538,12 @@
   });
 </script>
 {if isset($view_hooks.scripts)}
+<!-- prettier-ignore -->
 <script>
   layui.use(["badou", "bdTable"], function () {
     var badou = layui.badou;
     var bdTable = layui.bdTable;
-    {
-      $view_hooks.scripts | raw;
-    }
+    {$view_hooks.scripts|raw}
   });
 </script>
 {/if}
