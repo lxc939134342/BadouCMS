@@ -16,6 +16,7 @@ node_modules
 /public/install.lock
 moduledev.*
 moduledev
+.workbuddy
 /modules
 !/modules/cms
 !/modules/nkeditor
