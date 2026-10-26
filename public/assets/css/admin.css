@@ -569,3 +569,13 @@ body,
 }
 
 /* 搜索面板结束 */
+
+/* 官网账号登录框（插件市场、copypboot 等页面用的是同一个弹窗）
+   内容模板来自官网，使用 Bootstrap 5 栅格：弹窗宽度 <992px 时 .col-lg-12 不生效，
+   内容会顶到弹窗边框；.form-group 在 BS5 已废弃，两个输入框会上下紧贴。
+   这里统一补一层内边距与字段间距。 */
+.layui-layer.bd-login-layer .layui-layer-content { padding: 22px 26px 6px; }
+.layui-layer.bd-login-layer .alert { margin-bottom: 18px; }
+.layui-layer.bd-login-layer .form-group { margin-bottom: 14px; }
+.layui-layer.bd-login-layer .form-group:last-child { margin-bottom: 0; }
+.layui-layer.bd-login-layer .input-group.mb-3 { margin-bottom: 0 !important; }
