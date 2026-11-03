@@ -132,6 +132,7 @@ public/assets/libs/badouadmin/
 - 上传优先使用 `bdUpload`，请求、弹窗和统一反馈优先使用 `badou` / `bdHttp`。
 - 搜索优先使用 `bdTable` 集成的 `tableSearch` / 高级搜索；远程下拉和日期范围优先检查 `bdTool` 与项目已有实现。
 - 使用 `data-operate-*` 和 `$auth->check()` 遵循现有权限显隐方式。
+- 表格工具栏的按钮排列与间距参照 CMS 列表（如 `app/admin/view/cms/slide/index.html`）：按钮直接并列、各占一行，保留标签间的空白；权限显隐优先使用按钮上的 `hide` 类。项目样式会将 `.layui-btn+.layui-btn` 左外边距重置为 0，不要依赖 Layui 默认 10px，也不要为单个页面随意覆盖按钮间距。
 - 只有确认现有组件无法满足需求时，才新增组件或页面专用实现，并说明为什么不能复用。
 - 页面脚本中不要把数据库查询、业务规则或权限判断写成前端“补丁”；这些应由后端 Model/Service/Controller 正确提供。
 
@@ -450,3 +451,8 @@ rg -n "\$\.ajax\(|fetch\(|form\.on\(['\"]submit" app/admin/view/<module>
 - [ ] 新组件确实是现有 `public/assets/libs` 中没有的能力，且实现可复用。
 - [ ] 页面专属 CSS/JS 已限制作用域，不影响其他后台页面。
 - [ ] PHP 语法、接口返回格式、权限、token、缓存、租户隔离和相关页面行为已检查。
+
+
+## 模板套标签
+
+处理静态 HTML 套标签、动态模板或模板修复时，先阅读 [套标与校验流程](references/template-tagging.md)，再按需读取对应标签资料。生成后的模板必须执行本技能的脚本校验；转换、模板方案与校验实现都维护在本技能的 `scripts/` 中。

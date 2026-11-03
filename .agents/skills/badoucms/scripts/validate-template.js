@@ -6,15 +6,7 @@ const contracts = JSON.parse(fs.readFileSync(path.join(__dirname, 'tag-contracts
 const known = new Set(Object.keys(contracts));
 const selfClosing = new Set(['position', 'selectall', 'form', 'qrcode']);
 const paginating = new Set(['list', 'search', 'comment', 'message', 'formlist']);
-const files = process.argv.slice(2);
 
-if (!files.length) {
-  console.error('用法：node scripts/validate-template.js <模板文件...>');
-  process.exit(2);
-}
-
-let failed = false;
-let warned = false;
 
 function lineAt(source, index) {
   return source.slice(0, index).split('\n').length;
@@ -61,12 +53,12 @@ function checkContract(name, contract, attrs, file, line, errors, warnings) {
     }
   }
   for (const attr of contract.required || []) {
-    if (!(attr in attrs)) {
+    if (!(attr in attrs) || !attrs[attr].trim()) {
       report(errors, file, line, `bd:${name} 缺少必填属性 ${attr}`);
     }
   }
   for (const group of contract.oneOf || []) {
-    if (!group.some((attr) => attr in attrs)) {
+    if (!group.some((attr) => attr in attrs && attrs[attr].trim())) {
       report(errors, file, line, `bd:${name} 至少需要 ${group.map((attr) => `${attr}="..."`).join(' 或 ')}`);
     }
   }
@@ -100,8 +92,7 @@ function checkPagination(source, file, warnings) {
   }
 }
 
-for (const file of files) {
-  const source = fs.readFileSync(file, 'utf8');
+function validateTemplate(source, file = 'template.html') {
   const stack = [];
   const thinkStack = [];
   const errors = [];
@@ -138,6 +129,9 @@ for (const file of files) {
     if (nativeSelfClosed && !explicitSelfClosed) {
       report(errors, file, line, `自闭合标签应写成 {bd:${name} ... /}`);
     }
+    if (!nativeSelfClosed && explicitSelfClosed) {
+      report(errors, file, line, `bd:${name} 不应自闭合`);
+    }
     if (!nativeSelfClosed && !explicitSelfClosed) {
       stack.push(name);
     }
@@ -170,20 +164,30 @@ for (const file of files) {
 
   checkPagination(source, file, warnings);
 
-  for (const text of errors) {
-    console.error(text);
-    failed = true;
-  }
-  for (const text of warnings) {
-    console.warn(text);
-    warned = true;
-  }
-  if (!errors.length && !warnings.length) {
-    console.log(`${path.basename(file)}：BadouCMS 标签结构通过`);
-  } else if (!errors.length) {
-    console.log(`${path.basename(file)}：结构通过，有 ${warnings.length} 条提示`);
-  }
+  return { errors, warnings };
 }
 
-if (warned) console.warn('校验完成：有提示需要人工确认');
-process.exit(failed ? 1 : 0);
+module.exports = { validateTemplate };
+
+if (require.main === module) {
+  const files = process.argv.slice(2);
+  if (!files.length) {
+    console.error('用法：node scripts/validate-template.js <模板文件...>');
+    process.exitCode = 2;
+  } else {
+    let failed = false;
+    for (const file of files) {
+      try {
+        const result = validateTemplate(fs.readFileSync(file, 'utf8'), file);
+        result.errors.forEach((text) => console.error(text));
+        result.warnings.forEach((text) => console.warn(text));
+        if (result.errors.length) failed = true;
+        else console.log(`${path.basename(file)}：结构通过，有 ${result.warnings.length} 条提示`);
+      } catch (error) {
+        console.error(`${file}：${error.message}`);
+        failed = true;
+      }
+    }
+    process.exitCode = failed ? 1 : 0;
+  }
+}
