@@ -17,11 +17,12 @@ use app\admin\model\AdminRule;
 use app\common\controller\Backend;
 use think\facade\Config;
 use think\facade\Event;
+use think\facade\Log;
 
 class Index extends Backend
 {
     protected $noNeedLogin = ['login'];
-    protected $noNeedRight = ['index', 'logout','adminConfig'];
+    protected $noNeedRight = ['index', 'logout','adminConfig', 'notifications'];
 
     public function index()
     {
@@ -108,6 +109,18 @@ class Index extends Backend
             ]
         ];
         return response($adminConfig, 200, [], 'json');
+    }
+
+    /** 框架级消息入口，提供方只接收当前登录管理员身份。 */
+    public function notifications()
+    {
+        try {
+            $data = (new \app\common\service\AdminNotification())->snapshot((int)$this->auth->id, (string)$this->request->host());
+        } catch (\Throwable $e) {
+            Log::error('后台消息汇总失败：{message}', ['message' => $e->getMessage()]);
+            $this->error('消息暂时无法加载，请稍后重试');
+        }
+        $this->success('', '', $data);
     }
 
     public function login()

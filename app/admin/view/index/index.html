@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
   <title>{$site.site_name}-后台管理</title>
   {include file="common/meta" }
+  <link rel="stylesheet" href="__CDN__/assets/css/admin-notifications.css?v={:filemtime(public_path().'assets/css/admin-notifications.css')}" />
 </head>
 <!-- 结 构 代 码 -->
 
@@ -84,6 +85,15 @@
             </dd>
           </dl>
         </li>
+        <li class="layui-nav-item admin-notifications" id="admin-notifications" data-url="{:url('index/notifications')}">
+          <a href="javascript:;" class="layui-icon layui-icon-notice admin-notifications-trigger" aria-label="后台消息" aria-haspopup="dialog" aria-expanded="false">
+            <span class="admin-notifications-badge" hidden>0</span>
+          </a>
+          <section class="admin-notifications-card" role="dialog" aria-label="后台待办消息" hidden>
+            <header>消息</header>
+            <div class="admin-notifications-list" role="list"><div class="admin-notifications-empty">正在检查新消息…</div></div>
+          </section>
+        </li>
         <li class="layui-nav-item admin-info">
           <!-- 头 像 -->
           <a class="layui-icon layui-icon-username" href="javascript:;">
@@ -101,9 +111,6 @@
         </li>
         <li class="layui-nav-item layui-hide-xs">
           <a href="#" class="menuSearch layui-icon layui-icon-search"></a>
-        </li>
-        <li class="layui-nav-item layui-hide-xs">
-          <a href="#" class="fullScreen layui-icon layui-icon-screen-full"></a>
         </li>
         {foreach :hook('admin_top_end',[],true) as $hook} {$hook|raw}
         {/foreach}
@@ -156,10 +163,12 @@
   {foreach :hook('admin_body_end', ['auth' => $auth], true) as $hook} {$hook|raw}
   {/foreach}
 
+  <script src="__CDN__/assets/libs/badouadmin/admin-notifications.js?v={:filemtime(public_path().'assets/libs/badouadmin/admin-notifications.js')}"></script>
+
 
   <!-- 框 架 初 始 化 -->
   <script>
-    layui.use(["admin", "jquery", "drawer", "badou", "toast"], function () {
+    layui.use(["admin", "jquery", "drawer", "badou", "toast", "fullscreen", "form"], function () {
       var $ = layui.jquery;
       var admin = layui.admin;
       var Badou = layui.badou;
@@ -168,6 +177,38 @@
       admin.setConfigPath(Config.app_url + "/index/adminConfig");
 
       admin.render();
+
+      var fullscreen = layui.fullscreen;
+      var form = layui.form;
+      function syncFullscreen() {
+        var $input = $('#admin-settings-fullscreen');
+        if (!$input.length) return;
+        $input.prop('checked', !!fullscreen.isFullscreen());
+        form.render('checkbox');
+      }
+      form.on('switch(admin-fullscreen)', function (data) {
+        function denied() {
+          syncFullscreen();
+          toast.warning({message: '浏览器未允许全屏，请使用浏览器的全屏功能'});
+        }
+        try {
+          // 开关随浏览器的实际全屏状态变化，拒绝请求或按 Esc 退出时也保持一致。
+          var change;
+          if (data.elem.checked) change = document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen() : fullscreen.fullScreen();
+          else change = document.exitFullscreen ? document.exitFullscreen() : fullscreen.fullClose();
+          if (change && typeof change.then === 'function') change.then(syncFullscreen, denied);
+          else syncFullscreen();
+        } catch (e) { denied(); }
+      });
+      fullscreen.onFullchange(syncFullscreen);
+      // Pear 的设置抽屉在点击时同步创建，在框架处理器之后插入公共显示操作。
+      $('body').on('click', '.setting', function () {
+        var $drawer = $('.layui-layer.layer-anim-right .layui-layer-content').last();
+        if (!$drawer.length || $drawer.find('#admin-settings-fullscreen').length) return;
+        var $moreSettings = $drawer.find('.color-title').filter(function () { return $.trim($(this).text()) === '更多设置'; }).closest('.pearone-color').find('form');
+        $moreSettings.prepend('<div class="layui-form-item"><div class="layui-input-inline"><input type="checkbox" id="admin-settings-fullscreen" name="fullscreen" lay-filter="admin-fullscreen" lay-skin="switch" lay-text="开|关" aria-label="全屏显示"></div><span class="set-text">全屏显示</span></div>');
+        syncFullscreen();
+      });
 
       //清除缓存
       $(".wipecache").on("click", function () {

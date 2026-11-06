@@ -1,0 +1,21 @@
+.admin-notifications{position:relative!important}
+.admin-notifications[hidden]{display:none!important}
+.admin-notifications>.admin-notifications-trigger{position:relative!important;display:block!important;box-sizing:content-box!important;height:60px!important;padding:0 15px!important;line-height:60px!important;color:#333!important;font-size:16px!important}
+.admin-notifications>.admin-notifications-trigger:hover{color:#333!important}
+.admin-notifications-badge{position:absolute;z-index:1;top:calc(50% - 17px);left:calc(50% + 4px);right:auto;box-sizing:border-box;min-width:16px;height:16px;padding:0 4px;border:1px solid #fff;border-radius:9px;background:#f56c6c;color:#fff;font:10px/14px Arial,sans-serif;text-align:center;white-space:nowrap;pointer-events:none}
+.admin-notifications-card{position:absolute;z-index:1200;top:100%;right:0;width:300px;max-width:calc(100vw - 24px);border:1px solid #eee;border-radius:4px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.1);color:#333;text-align:left;line-height:1.5;overflow:hidden}
+.admin-notifications-card[hidden],.admin-notifications-badge[hidden]{display:none!important}
+.admin-notifications-card>header{padding:10px 14px;border-bottom:1px solid #f0f0f0;font-size:14px;font-weight:400}
+.admin-notifications-list{max-height:min(360px,60vh);overflow:auto}
+.admin-notifications-empty{padding:24px 14px;text-align:center;color:#999;font-size:13px}
+.admin-notification-item{display:block;box-sizing:border-box;width:100%;padding:10px 14px;border:0;border-bottom:1px solid #f4f4f4;background:#fff;color:inherit;text-align:left;cursor:pointer}
+.admin-notification-item:last-child{border-bottom:0}
+.admin-notification-item:hover,.admin-notification-item:focus-visible{outline:0;background:#f8f8f8}
+.admin-notification-item-top{display:block}
+.admin-notification-title{display:block;font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-notification-content{display:block;margin-top:3px;overflow:hidden;color:#888;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.admin-notification-meta{display:block;margin-top:4px;color:#aaa;font-size:11px}
+.admin-notifications.is-flashing>.admin-notifications-trigger{animation:admin-notifications-pulse .7s ease-in-out 4}
+@keyframes admin-notifications-pulse{0%,100%{color:inherit}50%{color:#f05a62;filter:drop-shadow(0 0 5px rgba(240,90,98,.55))}}
+@media(max-width:600px){.admin-notifications-card{position:fixed;top:58px;right:8px;width:300px}}
+@media(prefers-reduced-motion:reduce){.admin-notifications.is-flashing>.admin-notifications-trigger{animation:none}}
