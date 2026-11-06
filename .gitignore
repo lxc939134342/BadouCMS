@@ -22,14 +22,6 @@ moduledev
 !/modules/nkeditor
 !/modules/upgrade
 !/modules/aiagent
-# 收费插件不进开源仓库：插件启用时框架会把 modules/aichat 分发到下列目录
-/app/admin/controller/aichat/
-/app/admin/model/aichat/
-/app/admin/view/aichat/
-/app/index/controller/aichat/
-/app/index/model/aichat/
-/app/index/route/aichat.php
-/public/modules/aichat/
 CLAUDE.md
 AGENTS.md
 .agents/*
