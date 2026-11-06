@@ -82,6 +82,10 @@ class Upgrade
             }
         }
 
+        // 站点把配置文件加入了升级忽略列表，官方新增的配置项不会自动进来，
+        // 在覆盖文件之前先补上，避免升级后缺少新功能所需的配置。
+        $this->mergeConfig($moduleDir);
+
         // 复制文件到全局
         foreach ($this->dirs as $k => $dir) {
             if (is_dir($moduleDir . $dir)) {
@@ -115,6 +119,90 @@ class Upgrade
         $config = file_get_contents($configFile);
         $config = str_replace("'version' => '" . config('badouadmin.version') . "'", "'version' => '" . $info['version'] . "'", $config);
         file_put_contents($configFile, $config);
+    }
+
+    /**
+     * 合并官方新增的配置项到站点配置。
+     * 只补顶层新增项；嵌套结构和值冲突不自动处理，避免覆盖站点已有设置。
+     */
+    protected function mergeConfig(string $moduleDir): void
+    {
+        $officialFile = $moduleDir . 'config' . DIRECTORY_SEPARATOR . 'badouadmin.php';
+        $currentFile = root_path() . 'config' . DIRECTORY_SEPARATOR . 'badouadmin.php';
+        if (!is_file($officialFile) || !is_file($currentFile)) {
+            return;
+        }
+        $official = include $officialFile;
+        $current = include $currentFile;
+        if (!is_array($official) || !is_array($current)) {
+            return;
+        }
+
+        $added = [];
+        foreach ($official as $key => $value) {
+            if (!array_key_exists($key, $current)) {
+                $added[$key] = $value;
+            }
+        }
+        if (!$added) {
+            return;
+        }
+
+        $content = file_get_contents($currentFile);
+        $pos = strrpos($content, '];');
+        if ($pos === false) {
+            return;
+        }
+        $head = substr($content, 0, $pos);
+        $tail = substr($content, $pos);
+
+        // 原文件最后一项可能没有逗号，补上再追加
+        $lines = explode("\n", rtrim($head, "\n"));
+        $lastIndex = count($lines) - 1;
+        $lastLine = rtrim($lines[$lastIndex]);
+        if ($lastLine !== '' && !str_ends_with($lastLine, ',') && !str_ends_with($lastLine, '[')) {
+            $lines[$lastIndex] = $lastLine . ',';
+        }
+        $head = implode("\n", $lines) . "\n";
+
+        $block = '    // ↓↓↓ 升级新增配置（升级时自动合并）' . "\n";
+        foreach ($added as $key => $value) {
+            $block .= '    ' . var_export($key, true) . ' => ' . $this->phpValue($value, 1) . ",\n";
+        }
+        $newContent = $head . $block . $tail;
+
+        // 写前校验语法，避免把站点配置写坏
+        $tmp = tempnam(sys_get_temp_dir(), 'bdcfg') . '.php';
+        file_put_contents($tmp, $newContent);
+        exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($tmp) . ' 2>&1', $lintOut, $lintCode);
+        @unlink($tmp);
+        if ($lintCode !== 0) {
+            return;
+        }
+
+        @copy($currentFile, $currentFile . '.bak-' . date('YmdHis'));
+        file_put_contents($currentFile, $newContent);
+    }
+
+    /** 输出 PHP 字面量，保持四空格缩进 */
+    protected function phpValue($value, int $level = 1): string
+    {
+        if (!is_array($value)) {
+            return var_export($value, true);
+        }
+        if ($value === []) {
+            return '[]';
+        }
+        $pad = str_repeat('    ', $level);
+        $inner = str_repeat('    ', $level + 1);
+        $isList = array_keys($value) === range(0, count($value) - 1);
+
+        $out = "[\n";
+        foreach ($value as $key => $item) {
+            $keyCode = $isList ? '' : var_export($key, true) . ' => ';
+            $out .= $inner . $keyCode . $this->phpValue($item, $level + 1) . ",\n";
+        }
+        return $out . $pad . ']';
     }
 
     /**

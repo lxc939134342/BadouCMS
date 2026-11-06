@@ -69,9 +69,10 @@ return [
     //插件启用禁用时是否备份对应的全局文件
     'backup_global_files'   => true,
     // 路径相对于插件根目录，custom 下所有文件和子目录均保留。
-    'upgrade_ignore_dirs' => ['/template/cms/default/', '/custom/'],
-    // 升级时忽略升级的文件
-    'upgrade_ignore_files' => [],
+    'upgrade_ignore_dirs' => ['template/cms/default', 'custom'],
+    // 升级时忽略升级的文件：站点自有的图标、爬虫规则、错误页，以及本配置文件本身。
+    // Upgrade.php 带配置合并逻辑（升级时把官方新增配置项补进来），所以也要保留。
+    'upgrade_ignore_files' => ['favicon.ico', 'robots.txt', '404.html', 'badouadmin.php', '/Upgrade.php'],
     'version' => 'v2.4.1',
     'api_url' => 'https://sq.badoucms.com/',
     'module_init_key' => 'bW9kdWxlSW5pdA=='
