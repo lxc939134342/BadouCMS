@@ -57,10 +57,20 @@ class Runtime
         Config::set($merged, 'agent');
     }
 
+    public static function hasHeaderHook(): bool
+    {
+        return self::hasHook('admin_top_end');
+    }
+
     public static function hasBodyHook(): bool
     {
+        return self::hasHook('admin_body_end');
+    }
+
+    private static function hasHook(string $name): bool
+    {
         $shell = root_path() . 'app/admin/view/index/index.html';
-        return is_file($shell) && preg_match('/\bhook\s*\(\s*[\'"]admin_body_end[\'"]/', file_get_contents($shell)) === 1;
+        return is_file($shell) && preg_match('/\bhook\s*\(\s*[\'"]' . preg_quote($name, '/') . '[\'"]/', file_get_contents($shell)) === 1;
     }
 
     public static function extensionChecks(): array

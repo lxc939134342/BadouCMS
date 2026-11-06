@@ -13,14 +13,16 @@ class Aiagent
     public function AppInit(): bool
     {
         // 全站启动只登记入口；AI 依赖在使用时检查，避免影响安装和其他模块。
-        Event::listen('admin_body_end', static function (array $params): string {
+        $launcher = static function (array $params): string {
             $auth = $params['auth'] ?? null;
             if (!Runtime::enabled() || !$auth || !$auth->check('agent/index')) {
                 return '';
             }
             return View::fetch(__DIR__ . '/view/launcher.html', ['auth' => $auth]);
-        });
-        if (!Runtime::hasBodyHook()) {
+        };
+        // 入口跟随管理员昵称菜单显示，不进入左侧抽屉；缺少钩子的模板由 bootstrap 降级插入。
+        Event::listen('admin_top_end', $launcher);
+        if (!Runtime::hasHeaderHook()) {
             include_once __DIR__ . '/bootstrap.php';
         }
         if (PHP_SAPI === 'cli' || PHP_SAPI === 'phpdbg') {

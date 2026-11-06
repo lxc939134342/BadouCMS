@@ -1,36 +1,40 @@
   <style>
-    #badou-agent-launcher {
-      position: fixed;
-      right: 22px;
-      bottom: 24px;
-      z-index: 19890;
-      display: inline-flex;
+    /* 头部导航项：与管理员昵称、搜索、全屏等菜单同排。 */
+    .badou-agent-nav > a {
+      display: inline-flex !important;
       align-items: center;
-      gap: 8px;
-      height: 44px;
-      padding: 0 16px;
-      border: 0;
-      border-radius: 22px;
-      background: #4E73DF;
-      box-shadow: 0 6px 18px rgba(49, 77, 159, .22);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+      gap: 6px;
     }
 
-    #badou-agent-launcher:hover,
-    #badou-agent-launcher:focus-visible {
-      background: #3F62C8;
-      box-shadow: 0 8px 22px rgba(49, 77, 159, .3);
-    }
-
-    #badou-agent-launcher i {
+    .badou-agent-nav .badou-agent-nav__icon {
       font-size: 15px;
     }
 
-    #badou-agent-launcher.is-open {
-      display: none !important;
+    .badou-agent-nav .badou-agent-nav__label {
+      font-size: 14px;
+    }
+
+    .badou-agent-nav .badou-agent-nav__hide {
+      display: none;
+      margin-left: 2px;
+      font-size: 12px;
+      opacity: .5;
+    }
+
+    .badou-agent-nav:hover .badou-agent-nav__hide {
+      display: inline-block;
+      opacity: .8;
+    }
+
+    .badou-agent-nav .badou-agent-nav__hide:hover {
+      opacity: 1;
+      color: #f56c6c;
+    }
+
+    @media (max-width: 900px) {
+      .badou-agent-nav .badou-agent-nav__label {
+        display: none;
+      }
     }
 
     .layui-layer.badou-agent-layer {
@@ -83,11 +87,6 @@
     }
 
     @media (max-width: 640px) {
-      #badou-agent-launcher {
-        right: 14px;
-        bottom: 14px;
-      }
-
       .layui-layer.badou-agent-layer {
         border: 0;
         border-radius: 0;
@@ -95,18 +94,40 @@
     }
   </style>
 
-  <button type="button" id="badou-agent-launcher" aria-label="打开 AI 助手">
-    <i class="fa fa-magic" aria-hidden="true"></i><span>AI 助手</span>
-  </button>
+  <li class="layui-nav-item badou-agent-nav" id="badou-agent-nav">
+    <a href="javascript:;" title="打开 AI 助手">
+      <i class="fa fa-magic badou-agent-nav__icon" aria-hidden="true"></i><span class="badou-agent-nav__label">AI 助手</span><i class="fa fa-eye-slash badou-agent-nav__hide" aria-hidden="true" title="隐藏入口"></i>
+    </a>
+  </li>
   <script>
     layui.use(['layer', 'jquery'], function () {
       var layer = layui.layer;
       var $ = layui.jquery;
-      var $launcher = $('#badou-agent-launcher');
+      var $nav = $('#badou-agent-nav');
       var activeLayer = null;
       var fullPageUrl = "{:url('agent/index', [], false, true)}";
+      var HIDE_KEY = 'badou-agent-nav-hidden';
 
-      $launcher.on('click', function () {
+      function hide() {
+        localStorage.setItem(HIDE_KEY, '1');
+        $nav.hide();
+        layer.msg('已隐藏 AI 助手入口，可在右上角「主题设置」中重新显示');
+      }
+
+      function show() {
+        localStorage.removeItem(HIDE_KEY);
+        $nav.show();
+      }
+
+      if (localStorage.getItem(HIDE_KEY) === '1') $nav.hide();
+
+      $nav.find('.badou-agent-nav__hide').on('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        hide();
+      });
+
+      function openAgent() {
         if (activeLayer !== null) return;
         var width = Math.min(960, Math.max(320, window.innerWidth - 24));
         var height = Math.min(920, Math.max(320, window.innerHeight - 24));
@@ -135,17 +156,38 @@
               event.stopPropagation();
               layer.close(index);
               var $menuLink = top.$('#sideMenu').find('a[menu-url="agent/index"]');
-              var menuId = $menuLink.attr('menu-id') || 'agent_index';
-              var menuTitle = $menuLink.attr('menu-title') || 'AI 助手';
-              top.layui.admin.jump(menuId, menuTitle, fullPageUrl);
+              top.layui.admin.jump($menuLink.attr('menu-id') || 'agent_index', $menuLink.attr('menu-title') || 'AI 助手', fullPageUrl);
             });
           },
-          end: function () {
-            activeLayer = null;
-            $launcher.removeClass('is-open');
-          }
+          end: function () { activeLayer = null; }
         });
-        $launcher.addClass('is-open');
+      }
+
+      $nav.on('click', 'a', function (event) {
+        if ($(event.target).is('.badou-agent-nav__hide')) return;
+        openAgent();
+        $nav.removeClass('layui-this');
+      });
+
+      // 主题设置里补一个显示开关，隐藏后仍能恢复。
+      var $toggleItem = $('<div class="layui-form-item"><div class="layui-input-inline"><input type="checkbox" name="agent-nav" lay-filter="agent-nav" lay-skin="switch" lay-text="开|关"></div><span class="set-text">AI 助手</span></div>');
+      if (localStorage.getItem(HIDE_KEY) !== '1') $toggleItem.find('input').attr('checked', 'checked');
+
+      function mountToggle() {
+        var $panel = $('.pearone-color .color-content form.layui-form').last();
+        if (!$panel.length || $panel.find('input[name="agent-nav"]').length) return;
+        $toggleItem.find('.layui-form-checkbox').remove();
+        $panel.append($toggleItem);
+        if (layui.form) {
+          layui.form.render('checkbox');
+          layui.form.on('switch(agent-nav)', function () {
+            if (this.checked) show(); else hide();
+          });
+        }
+      }
+
+      $(document).on('click', '.setting', function () {
+        setTimeout(mountToggle, 60);
       });
     });
   </script>
