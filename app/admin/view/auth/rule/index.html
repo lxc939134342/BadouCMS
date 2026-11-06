@@ -91,12 +91,12 @@
         [
           { type: "checkbox" },
           { field: "id", title: "ID", width: 80, sort: true },
-          { field: "title", title: "标题", operate: "like" },
+          { field: "title", title: "标题", minWidth: 220, operate: "like" },
           { field: "name", title: "规则", width: 300 },
           {
             field: "icon",
             title: "图标",
-            width: 100,
+            width: 80,
             templet: bdTable.api.formatter.icon,
             operate: false,
           },
@@ -134,7 +134,7 @@
           {
             field: "status",
             title: "状态",
-            width: 120,
+            width: 90,
             searchList: { normal: "正常", hidden: "隐藏" },
             custom: { normal: "green", hidden: "orange" },
             templet: bdTable.api.formatter.status,
@@ -142,7 +142,7 @@
 
           {
             title: "操作",
-            width: 190,
+            width: 140,
             align: "center",
             templet: bdTable.api.formatter.operate,
           },
