@@ -19,9 +19,30 @@ class AiGateway
         return rtrim((string)config('badouadmin.api_url'), '/') . '/ai/recharge';
     }
 
+    /**
+     * 账号来源。默认读取后台登录缓存，客服等场景可注入固定凭证，
+     * 避免依赖易被清理的缓存。
+     * @var callable|null
+     */
+    private static $accountResolver = null;
+
+    /** 设置账号来源，传 null 恢复默认 */
+    public static function setAccountResolver(?callable $resolver): void
+    {
+        self::$accountResolver = $resolver;
+    }
+
     /** @return array{uid:int, token:string} */
     public static function account(): array
     {
+        if (self::$accountResolver !== null) {
+            $injected = (self::$accountResolver)();
+            $uid = (int)($injected['uid'] ?? 0);
+            $token = (string)($injected['token'] ?? '');
+            if ($uid > 0 && $token !== '') {
+                return ['uid' => $uid, 'token' => $token];
+            }
+        }
         $user = Cache::get('bd_u') ?: [];
         $uid = (int)($user['uid'] ?? 0);
         $token = (string)($user['token'] ?? '');
