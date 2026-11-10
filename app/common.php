@@ -503,28 +503,7 @@ if (!function_exists('get_sys_config')) {
      */
     function get_sys_config(string $name = '', string $group = '', bool $concise = true): mixed
     {
-        if ($name) {
-            // 直接使用->value('value')不能使用到模型的类型格式化
-            $config = configModel::cache($name, null, configModel::$cacheTag)->where('name', $name)->find();
-            if ($config) {
-                $config = $config['value'];
-            }
-        } else {
-            if ($group) {
-                $temp = configModel::cache('group' . $group, null, configModel::$cacheTag)->where('group', $group)->select()->toArray();
-            } else {
-                $temp = configModel::cache('sys_config_all', null, configModel::$cacheTag)->order('weigh desc')->select()->toArray();
-            }
-            if ($concise) {
-                $config = [];
-                foreach ($temp as $item) {
-                    $config[$item['name']] = $item['value'];
-                }
-            } else {
-                $config = $temp;
-            }
-        }
-        return $config;
+        return configModel::getSystemConfig($name, $group, $concise);
     }
 }
 

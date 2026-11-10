@@ -15,7 +15,9 @@ namespace app\admin\model;
 use Throwable;
 use think\Model;
 use think\facade\Cache;
+use think\facade\Db;
 use InvalidArgumentException;
+use WeakMap;
 
 /**
  * 系统配置模型
@@ -29,6 +31,8 @@ class Config extends Model
     protected $name = 'config';
 
     public static string $cacheTag = 'sys_config';
+
+    private static ?WeakMap $requestValues = null;
 
     protected $append = [
         // 'value',
@@ -82,13 +86,83 @@ class Config extends Model
      */
     public static function onAfterWrite(): void
     {
-        // 清理配置缓存
-        Cache::tag(self::$cacheTag)->clear();
+        self::clearCache();
+    }
+
+    public static function onAfterDelete(): void
+    {
+        self::clearCache();
     }
 
     public static function clearCache()
     {
         Cache::tag(self::$cacheTag)->clear();
+        // 同一请求内可能已经复用过旧快照，写完必须丢弃。
+        self::$requestValues = null;
+    }
+
+    /**
+     * 读取系统配置，保留单项、分组及完整记录的返回形式。
+     */
+    public static function getSystemConfig(string $name = '', string $group = '', bool $concise = true): mixed
+    {
+        $request = request();
+        // 请求对象作为弱引用键，避免常驻进程串请求；控制台不复用。
+        $reuse = app('http')->getName() !== '';
+        self::$requestValues ??= new WeakMap();
+        if ($reuse && isset(self::$requestValues[$request])) {
+            $snapshot = self::$requestValues[$request];
+        } else {
+            $snapshot = self::getSystemConfigSnapshot();
+            if ($reuse) {
+                self::$requestValues[$request] = $snapshot;
+            }
+        }
+
+        if ($name) {
+            return $snapshot['values'][$name] ?? null;
+        }
+        if (!$group) {
+            return $concise ? $snapshot['values'] : $snapshot['rows'];
+        }
+
+        $rows = array_values(array_filter($snapshot['rows'], static function (array $row) use ($group): bool {
+            return (string)$row['group'] === $group;
+        }));
+        if (!$concise) {
+            return $rows;
+        }
+        $values = [];
+        foreach ($rows as $row) {
+            $values[$row['name']] = $row['value'];
+        }
+        return $values;
+    }
+
+    /**
+     * 整表读取并保留模型的类型转换，KV 与完整记录共享一份持久缓存。
+     */
+    public static function getSystemConfigSnapshot(): array
+    {
+        $key = 'sys_config_snapshot_v1';
+        $snapshot = Cache::get($key);
+        if (is_array($snapshot)) {
+            return $snapshot;
+        }
+
+        $model = new self();
+        $rows = Db::name('config')->order('weigh desc')->select()->toArray();
+        $values = [];
+        foreach ($rows as $index => $row) {
+            // 避免逐条构造模型；转换方法仍接收原始记录，保留原有类型和追加字段。
+            $rows[$index]['value'] = $model->getValueAttr($row['value'], $row);
+            $rows[$index]['content'] = $model->getContentAttr($row['content']);
+            $rows[$index]['content_arr'] = $model->getContentArrAttr(null, $row);
+            $values[$row['name']] = $rows[$index]['value'];
+        }
+        $snapshot = ['rows' => $rows, 'values' => $values];
+        Cache::tag(self::$cacheTag)->set($key, $snapshot);
+        return $snapshot;
     }
 
     public function getValueAttr($value, $row)
