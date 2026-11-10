@@ -165,7 +165,12 @@ class Content extends Model
             if ($mcode != ContentSort::where('scode', $value['scode'])->value('mcode')) {
                 continue;
             }
+            // toArray() 会把日期转成字符串便于插入，但也会触发 picstitle 的获取器（输出 JSON 串）；
+            // 下面用 insertGetId 插入走的是查询构造器，不会触发修改器还原，JSON 会原样写进库，
+            // 导致复制出的记录图题变成转义字符。这里单独取回原始值。
+            $picstitle = $value->getData('picstitle');
             $value = $value->toArray();
+            $value['picstitle'] = $picstitle;
             // 查找扩展内容
             $extdata = Db::name('cms_content_ext')
                 ->where('contentid', $value['id'])
