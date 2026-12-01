@@ -4,6 +4,12 @@ use app\common\agent\AgentContext;
 use modules\cms\agent\service\TranslationAgentService;
 use NeuronAI\Tools\{ArrayProperty, ObjectProperty, PropertyType, ToolProperty};
 
+// 嵌套参数类型来自 AI 助手插件附带的 NeuronAI，CMS 本身不依赖它：
+// 未启用 AI 助手时只跳过本组工具，不能让整个 CMS 工具注册失败。
+if (!class_exists(ArrayProperty::class)) {
+    return ['guidelines' => '', 'tools' => []];
+}
+
 $properties = [
     ['name' => 'source', 'type' => 'string', 'description' => '源语言编码，先查询站点语言', 'required' => true],
     ['name' => 'target', 'type' => 'string', 'description' => '目标语言编码，先查询站点语言', 'required' => true],
