@@ -37,4 +37,21 @@ return [
     'proc_open is not currently installed and cannot be installed'                                          => '当前未开启proc_open，请勿禁用此函数',
     'gd2 is not currently installed and cannot be installed'                                                => '当前未开启gd2 或 freeType，无法进行安装',
     'Fileinfo extension is not currently installed and cannot be installed' => '当前未开启fileinfo，无法进行安装',
+
+    'Environment check failed: %s'                                                                           => '环境检测未通过：%s',
+
+    'Database connection failed:%s'                                                                          => '数据库连接失败：%s',
+    'File has no write permission:%s'                                                                        => '文件没有写入权限：%s',
+    'The system has completed installation. If you need to reinstall, please delete the %s file first'       => '系统已完成安装，如需重装请先删除 %s 文件',
+
+
+
+
+    'Admin password'                                                                                         => '密码',
+
+    'Environment check failed'                                                                               => '环境检测未通过',
+    'extension install hint'                                                                                 => '扩展安装：宝塔「软件商店 → PHP → 设置 → 安装扩展」勾选后重启 PHP；虚拟主机在面板「PHP 扩展」中开启。',
+    'PHP version too low: %s, %s or higher is required'                                                      => 'PHP 版本过低：当前 %s，需要 %s 或更高版本',
+    'Missing %s extension (%s)'                                                                              => '缺少 %s 扩展（%s）',
+    'FreeType support, used for captcha and watermark'                                                       => '需要 FreeType，验证码、缩略图、水印都依赖它',
 ];

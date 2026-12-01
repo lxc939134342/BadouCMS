@@ -14,10 +14,8 @@ namespace badou\install;
 
 use badou\Random;
 use badou\Server;
-use badou\Version;
 use think\Exception;
 use think\facade\Db;
-use badou\Filesystem;
 use think\facade\View;
 use think\facade\Config;
 use think\facade\Request;
@@ -87,6 +85,12 @@ class Install
         if ($this->request->isPost()) {
             $param = $this->request->only(['type', 'adminname', 'adminpassword', 'adminPasswordConfirmation', 'sitename']);
             try {
+                // 前端可能在检测未通过时提交，服务端再校验一次
+                $env = (new Environment())->run();
+                if (!$env['ok']) {
+                    throw new Exception(__('Environment check failed: %s', [implode('；', $env['errors'])]));
+                }
+
                 if ($param['adminpassword'] !== $param['adminPasswordConfirmation']) {
                     return $output(0, __('The two passwords you entered did not match'));
                 }
@@ -117,14 +121,11 @@ class Install
             }
             return $output(1, __('Install Successed'), null, ['adminName' => 'admin.php']);
         }
-        $errInfo = '';
-        try {
-            $this->checkenv();
-        } catch (\Exception $e) {
-            $errInfo = $e->getMessage();
-        }
+        $env = (new Environment())->run();
 
-        return $this->view->fetch($this->installPath . "install.html", ['errInfo' => $errInfo]);
+        return $this->view->fetch($this->installPath . "install.html", [
+            'envErrors' => $env['errors'],
+        ]);
     }
 
 
@@ -318,71 +319,17 @@ class Install
     }
 
     /**
-     * 检测环境
+     * 兼容旧调用：环境不满足时必须项时抛出异常
      */
     protected function checkenv()
     {
         if ($this->isInstallComplete()) {
             throw new Exception(__('The system has completed installation. If you need to reinstall, please delete the %s file first', ['public/' . self::$lockFileName]));
         }
-        if (env('database.type')) {
-            throw new Exception(__('The .env file with database configuration was detected. Please clean up and try again!'));
-        }
 
-        // php版本-start
-        $phpVersion        = phpversion();
-        $phpVersionCompare = Version::compare(self::$needDependentVersion['php'], $phpVersion);
-        if (!$phpVersionCompare) {
-            throw new Exception(__("The current version %s is too low, please use PHP %s or higher", [PHP_VERSION, self::$needDependentVersion['php']]));
-        }
-        // php版本-end
-
-        // 配置文件-start
-        $dbConfigFile     = config_path() . self::$dbConfigFileName;
-        $configIsWritable = Filesystem::pathIsWritable(config_path()) && Filesystem::pathIsWritable($dbConfigFile);
-        if (!$configIsWritable) {
-            throw new Exception(__('The current permissions are insufficient to write the configuration file config/database.php'));
-        }
-        // 配置文件-end
-
-        // public-start
-        $publicIsWritable = Filesystem::pathIsWritable(public_path());
-        if (!$publicIsWritable) {
-            throw new Exception(__("public directory is not writable"));
-        }
-        // public-end
-
-        // PDO-start
-        $phpPdo = extension_loaded("PDO") && extension_loaded('pdo_mysql');
-        if (!$phpPdo) {
-            throw new Exception(__("PDO is not currently installed and cannot be installed"));
-        }
-        // PDO-end
-
-        // GD2和freeType-start
-        $phpGd2 = extension_loaded('gd') && function_exists('imagettftext');
-        if (!$phpGd2) {
-            throw new Exception(__("gd2 is not currently installed and cannot be installed"));
-        }
-        // GD2和freeType-end
-
-        // Fileinfo-start
-        $phpFileinfo = extension_loaded('fileinfo');
-        if (!$phpFileinfo) {
-            throw new Exception(__("Fileinfo extension is not currently installed and cannot be installed"));
-        }
-        // Fileinfo-end
-
-        // 检测目录是否存在
-        $checkDirs = [
-            'vendor',
-            'vendor'.DIRECTORY_SEPARATOR.'topthink',
-        ];
-
-        foreach ($checkDirs as $k => $v) {
-            if (!is_dir(root_path() . $v)) {
-                throw new Exception(__('Please go to the official website to download the full package or resource package and try to install'));
-            }
+        $env = (new Environment())->run();
+        if (!$env['ok']) {
+            throw new Exception(__('Environment check failed: %s', [implode('；', $env['errors'])]));
         }
         return true;
     }

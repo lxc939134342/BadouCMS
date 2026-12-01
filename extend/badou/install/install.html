@@ -144,6 +144,32 @@
             text-decoration: underline;
         }
 
+        .error {
+            text-align: left;
+        }
+
+        .error strong {
+            font-weight: bold;
+        }
+
+        .error ul {
+            margin: 8px 0 0;
+            padding-left: 19px;
+        }
+
+        .error li {
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .error-hint {
+            display: block;
+            margin-top: 10px;
+            font-size: 12.5px;
+            line-height: 1.6;
+            opacity: .92;
+        }
+
         #warmtips {
             background: #ffcdcd;
             font-size: 14px;
@@ -171,9 +197,15 @@
     <div>
 
         <form method="post">
-            {if $errInfo}
+            {if $envErrors}
             <div class="error">
-                {$errInfo}
+                <strong>{:__('Environment check failed')}</strong>
+                <ul>
+                    {volist name="envErrors" id="item"}
+                    <li>{$item}</li>
+                    {/volist}
+                </ul>
+                <span class="error-hint">{:__('extension install hint')}</span>
             </div>
             {/if}
             <div id="error" style="display:none"></div>
@@ -239,7 +271,7 @@
 
             <div class="form-buttons">
                 <!--@formatter:off-->
-                <button type="submit" {:$errInfo?'disabled':''}>{:__('Install now')}</button>
+                <button type="submit" {if $envErrors}disabled{/if}>{:__('Install now')}</button>
                 <!--@formatter:on-->
             </div>
         </form>
