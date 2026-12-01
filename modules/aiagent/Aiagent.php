@@ -3,6 +3,7 @@
 namespace modules\aiagent;
 
 use app\common\agent\command\TaskWorker;
+use app\common\library\AdminAuth;
 use modules\aiagent\library\Runtime;
 use modules\aiagent\model\Installation;
 use think\Console;
@@ -14,8 +15,22 @@ class Aiagent
     {
         // 全站启动只登记入口；AI 依赖在使用时检查，避免影响安装和其他模块。
         $launcher = static function (array $params): string {
+            if (!Runtime::enabled()) {
+                return '';
+            }
             $auth = $params['auth'] ?? null;
-            if (!Runtime::enabled() || !$auth || !$auth->check('agent/index')) {
+            if (!$auth) {
+                // 部分后台模板调用头部钩子时不传 auth，回退到当前会话，入口不依赖模板改版。
+                try {
+                    $auth = AdminAuth::instance();
+                } catch (\Throwable $e) {
+                    return '';
+                }
+                if (!$auth->isLogin()) {
+                    return '';
+                }
+            }
+            if (!$auth->check('agent/index')) {
                 return '';
             }
             return View::fetch(__DIR__ . '/view/launcher.html', ['auth' => $auth]);

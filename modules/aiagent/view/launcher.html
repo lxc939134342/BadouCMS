@@ -14,23 +14,6 @@
       font-size: 14px;
     }
 
-    .badou-agent-nav .badou-agent-nav__hide {
-      display: none;
-      margin-left: 2px;
-      font-size: 12px;
-      opacity: .5;
-    }
-
-    .badou-agent-nav:hover .badou-agent-nav__hide {
-      display: inline-block;
-      opacity: .8;
-    }
-
-    .badou-agent-nav .badou-agent-nav__hide:hover {
-      opacity: 1;
-      color: #f56c6c;
-    }
-
     @media (max-width: 900px) {
       .badou-agent-nav .badou-agent-nav__label {
         display: none;
@@ -86,6 +69,42 @@
       background: #E1E9FF;
     }
 
+    .badou-agent-layer__actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 14px;
+      vertical-align: middle;
+    }
+
+    .badou-agent-layer__actions .badou-agent-layer__menu {
+      margin-left: 0;
+    }
+
+    /* 右侧抽屉：贴边、满高、去掉圆角与描边。 */
+    .layui-layer.badou-agent-layer--drawer {
+      border: 0;
+      border-radius: 0;
+      box-shadow: -10px 0 32px rgba(35, 52, 101, .18);
+    }
+
+    .layui-layer.badou-agent-layer--drawer .layui-layer-title {
+      border-radius: 0;
+    }
+
+    /* 缩放沿用弹窗组件自带的右下角手柄，只补上浏览器同款的手柄样式，便于发现。 */
+    .layui-layer.badou-agent-layer .layui-layer-resize {
+      right: 2px;
+      bottom: 2px;
+      width: 14px;
+      height: 14px;
+      background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cg fill='none' stroke='%23B9C3D9' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M11 4 4 11'/%3E%3Cpath d='M11 8 8 11'/%3E%3C/g%3E%3C/svg%3E") no-repeat center / 12px 12px;
+    }
+
+    .layui-layer.badou-agent-layer.is-fullscreen .layui-layer-resize {
+      display: none;
+    }
+
     @media (max-width: 640px) {
       .layui-layer.badou-agent-layer {
         border: 0;
@@ -95,13 +114,13 @@
   </style>
 
   <li class="layui-nav-item badou-agent-nav" id="badou-agent-nav">
-    <a href="javascript:;" title="打开 AI 助手">
-      <i class="fa fa-magic badou-agent-nav__icon" aria-hidden="true"></i><span class="badou-agent-nav__label">AI 助手</span><i class="fa fa-eye-slash badou-agent-nav__hide" aria-hidden="true" title="隐藏入口"></i>
+    <a href="javascript:;" title="打开 AI">
+      <i class="fa fa-magic badou-agent-nav__icon" aria-hidden="true"></i><span class="badou-agent-nav__label">AI</span>
     </a>
   </li>
   <script>
-    layui.use(['layer', 'jquery'], function () {
-      var layer = layui.layer;
+    layui.use(['layer', 'jquery', 'toast'], function () {
+      var toast = layui.toast;
       var $ = layui.jquery;
       var $nav = $('#badou-agent-nav');
       var activeLayer = null;
@@ -111,7 +130,7 @@
       function hide() {
         localStorage.setItem(HIDE_KEY, '1');
         $nav.hide();
-        layer.msg('已隐藏 AI 助手入口，可在右上角「主题设置」中重新显示');
+        toast.success({ message: '已隐藏 AI 入口，可在右上角「主题设置」中重新显示' });
       }
 
       function show() {
@@ -121,56 +140,122 @@
 
       if (localStorage.getItem(HIDE_KEY) === '1') $nav.hide();
 
-      $nav.find('.badou-agent-nav__hide').on('click', function (event) {
-        event.preventDefault();
-        event.stopPropagation();
-        hide();
-      });
+      var PANEL_KEY = 'badou-agent-panel-mode';
 
-      function openAgent() {
-        if (activeLayer !== null) return;
+      function currentPanelMode() {
+        if (window.innerWidth <= 640) return 'drawer';
+        try {
+          return localStorage.getItem(PANEL_KEY) === 'float' ? 'float' : 'drawer';
+        } catch (ignored) {
+          return 'drawer';
+        }
+      }
+
+      function rememberPanelMode(mode) {
+        try { localStorage.setItem(PANEL_KEY, mode); } catch (ignored) { }
+      }
+
+      // 抽屉与浮动共用同一套弹窗配置，只有定位、尺寸和能否拖拽不同。
+      function panelOptions(mode) {
+        var mobile = window.innerWidth <= 640;
+        if (mode === 'drawer') {
+          var drawerWidth = mobile ? window.innerWidth : Math.min(880, window.innerWidth - 60);
+          return {
+            area: [drawerWidth + 'px', window.innerHeight + 'px'],
+            offset: ['0px', (window.innerWidth - drawerWidth) + 'px'],
+            move: false,
+            resize: false,
+            maxmin: false,
+            anim: -1,
+            shade: false
+          };
+        }
         var width = Math.min(960, Math.max(320, window.innerWidth - 24));
         var height = Math.min(920, Math.max(320, window.innerHeight - 24));
-        var mobile = window.innerWidth <= 640;
         if (mobile) {
           width = window.innerWidth;
           height = window.innerHeight;
         }
-        activeLayer = layer.open({
-          type: 2,
-          title: 'AI 后台助手',
-          content: "{:url('agent/index', ['drawer' => 1])}",
+        return {
           area: [width + 'px', height + 'px'],
           offset: mobile ? ['0px', '0px'] : ['12px', Math.max(12, window.innerWidth - width - 12) + 'px'],
-          shade: false,
-          resize: !mobile,
           maxmin: true,
-          skin: 'badou-agent-layer',
+          shade: false,
           full: function (layero) { layero.addClass('is-fullscreen'); },
-          restore: function (layero) { layero.removeClass('is-fullscreen'); },
-          success: function (layero, index) {
-            var $menu = $('<button type="button" class="badou-agent-layer__menu" title="在后台菜单中打开"><i class="fa fa-external-link" aria-hidden="true"></i>完整页面</button>');
-            layero.find('.layui-layer-title').append($menu);
-            $menu.on('mousedown', function (event) { event.stopPropagation(); });
-            $menu.on('click', function (event) {
-              event.stopPropagation();
-              layer.close(index);
-              var $menuLink = top.$('#sideMenu').find('a[menu-url="agent/index"]');
-              top.layui.admin.jump($menuLink.attr('menu-id') || 'agent_index', $menuLink.attr('menu-title') || 'AI 助手', fullPageUrl);
-            });
-          },
-          end: function () { activeLayer = null; }
+          restore: function (layero) { layero.removeClass('is-fullscreen'); }
+        };
+      }
+
+      function openFullPage(index) {
+        layui.layer.close(index);
+        var $menuLink = top.$('#sideMenu').find('a[menu-url="agent/index"]');
+        top.layui.admin.jump($menuLink.attr('menu-id') || 'agent_index', $menuLink.attr('menu-title') || 'AI', fullPageUrl);
+      }
+
+      function switchPanel(mode, index) {
+        rememberPanelMode(mode);
+        activeLayer = null;
+        layui.layer.close(index);
+        openAgent(mode);
+      }
+
+      function buildTitleBar(layero, index, mode) {
+        var $title = layero.find('.layui-layer-title');
+        // type:2 浮层在 iframe 每次加载后都会再触发一次 success，这里避免重复挂按钮。
+        if ($title.find('.badou-agent-layer__actions').length) return;
+
+        var $actions = $('<span class="badou-agent-layer__actions"></span>');
+        if (window.innerWidth > 640) {
+          $actions.append(mode === 'drawer'
+            ? '<button type="button" class="badou-agent-layer__menu" data-panel="float" title="浮动为独立窗口"><i class="fa fa-window-restore" aria-hidden="true"></i>浮动</button>'
+            : '<button type="button" class="badou-agent-layer__menu" data-panel="drawer" title="停靠到右侧"><i class="fa fa-columns" aria-hidden="true"></i>侧边</button>');
+        }
+        $actions.append('<button type="button" class="badou-agent-layer__menu" data-panel="full" title="在后台菜单中打开"><i class="fa fa-external-link" aria-hidden="true"></i>完整页面</button>');
+
+        $title.append($actions);
+        $actions.on('mousedown', function (event) { event.stopPropagation(); });
+        $actions.on('click', 'button', function (event) {
+          event.stopPropagation();
+          var target = $(this).data('panel');
+          if (target === 'full') {
+            openFullPage(index);
+            return;
+          }
+          switchPanel(target, index);
+        });
+      }
+
+      function openAgent(mode) {
+        if (activeLayer !== null) return;
+        mode = mode || currentPanelMode();
+        // 弹窗统一走 bdHttp.api.open（即 layui.badou.api.open），只按需加载弹窗组件本身。
+        layui.use(['bdHttp'], function () {
+          if (activeLayer !== null) return;
+          var openedIndex = -1;
+          var options = $.extend({
+            skin: 'badou-agent-layer',
+            success: function (layero, index) {
+              openedIndex = index;
+              if (mode === 'drawer') layero.addClass('badou-agent-layer--drawer');
+              buildTitleBar(layero, index, mode);
+            },
+            // 关闭回调在切换面板后才会触发，只清理自己这一层。
+            end: function () {
+              if (openedIndex === activeLayer) activeLayer = null;
+            }
+          }, panelOptions(mode));
+          activeLayer = layui.bdHttp.api.open("{:url('agent/index', ['drawer' => 1])}", 'AI', options);
         });
       }
 
       $nav.on('click', 'a', function (event) {
-        if ($(event.target).is('.badou-agent-nav__hide')) return;
+        event.preventDefault();
         openAgent();
         $nav.removeClass('layui-this');
       });
 
       // 主题设置里补一个显示开关，隐藏后仍能恢复。
-      var $toggleItem = $('<div class="layui-form-item"><div class="layui-input-inline"><input type="checkbox" name="agent-nav" lay-filter="agent-nav" lay-skin="switch" lay-text="开|关"></div><span class="set-text">AI 助手</span></div>');
+      var $toggleItem = $('<div class="layui-form-item"><div class="layui-input-inline"><input type="checkbox" name="agent-nav" lay-filter="agent-nav" lay-skin="switch" lay-text="开|关"></div><span class="set-text">AI 入口</span></div>');
       if (localStorage.getItem(HIDE_KEY) !== '1') $toggleItem.find('input').attr('checked', 'checked');
 
       function mountToggle() {
