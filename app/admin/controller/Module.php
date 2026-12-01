@@ -59,23 +59,11 @@ class Module extends Backend
                 $list = $res['data'];
             }
 
-            $remoteNames = [];
-            foreach ($list as &$item) {
-                $remoteNames[] = $item['name'];
-                $installmodule = $installedModules[$item['name']] ?? [];
-                if ($installmodule) {
-                    $item['name'] = $installmodule['name'];
-                    $item['state'] = $installmodule['state'];
-                    $item['module'] = $installmodule;
-                }
-            }
-            unset($item);
-
-            $localNames = array_values(array_diff($names, $remoteNames));
+            // 已安装的插件都要校验域名授权，远端列表里已安装的插件同样可能未授权
             $localAuthMap = [];
-            if ($localNames && $uid && $token) {
+            if ($names && $uid && $token) {
                 try {
-                    $check = Server::localModuleCheck($localNames, [
+                    $check = Server::localModuleCheck($names, [
                         'uid'       => $uid,
                         'token'     => $token,
                         'bdversion' => $bdversion,
@@ -87,6 +75,25 @@ class Module extends Backend
                     $localAuthMap = [];
                 }
             }
+
+            $remoteNames = [];
+            foreach ($list as &$item) {
+                $remoteNames[] = $item['name'];
+                $installmodule = $installedModules[$item['name']] ?? [];
+                if ($installmodule) {
+                    $item['name'] = $installmodule['name'];
+                    $item['state'] = $installmodule['state'];
+                    $item['module'] = $installmodule;
+                    $auth = $localAuthMap[$item['name']] ?? [];
+                    if (isset($auth['allow']) && !$auth['allow']) {
+                        $item['local_auth'] = $auth;
+                        $item['local_blocked'] = 1;
+                    }
+                }
+            }
+            unset($item);
+
+            $localNames = array_values(array_diff($names, $remoteNames));
 
             foreach ($localNames as $name) {
                 $module = $installedModules[$name] ?? [];
@@ -402,6 +409,49 @@ class Module extends Backend
             $this->error(__($e->getMessage()), $e->getCode());
         }
         $this->success(__('Import successful'), '');
+    }
+
+    /**
+     * 购买插件授权：官网未购买时会拒绝下载并在 -2 响应里带回支付地址
+     */
+    public function buy()
+    {
+        $name = $this->request->post("name");
+        if (!$name) {
+            $this->error(__('Parameter %s can not be empty', ['name']));
+        }
+        if (!preg_match("/^[a-zA-Z0-9]+$/", $name)) {
+            $this->error(__('Module name incorrect'));
+        }
+        $uid = (int)$this->request->post("uid");
+        $token = trim((string)$this->request->post("token"));
+        if ($uid <= 0 || $token === '') {
+            $this->error(__('Please log in to Badou official website first'));
+        }
+
+        $payurl  = '';
+        $message = '';
+        try {
+            Server::download($name, [
+                'uid'       => $uid,
+                'token'     => $token,
+                'version'   => $this->request->post("version", ''),
+                'domain'    => $this->request->host(true),
+                'bdversion' => $this->request->post("bdversion", config('badouadmin.version')),
+            ]);
+            $message = __('Module already authorized');
+        } catch (ModuleException $e) {
+            // 未购买时官网返回 -2，数据里带支付页地址
+            $payurl  = (string)($e->getData()['payurl'] ?? '');
+            $message = $e->getMessage() ?: __('Module already authorized');
+        } catch (Throwable $e) {
+            $message = $e->getMessage();
+        }
+
+        if ($payurl !== '') {
+            $this->success('', '', ['payurl' => $payurl]);
+        }
+        $this->error($message);
     }
 
     /**

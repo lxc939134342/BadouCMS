@@ -103,6 +103,19 @@
     {{ } }}
 
     <!-- prettier-ignore -->
+    {{ if(d.local_blocked){ }}
+    <a
+      href="javascript:;"
+      class="layui-btn layui-btn-sm layui-btn-normal btn-buy"
+      title="{:__('Buy license')}"
+      data-version="{{=d.version}}"
+    >
+      <i class="fa fa-shopping-cart"></i>
+      {:__('Buy')}
+    </a>
+    {{ } }}
+
+    <!-- prettier-ignore -->
     {{ if(!module){ }} 
     {{ if(typeof d.releaselist !="undefined" && d.releaselist.length>1){ }}
     <button
@@ -710,6 +723,47 @@
       );
     };
 
+    // 未授权插件：取回官网支付页地址并打开
+    var buy = function (name, version) {
+      var userinfo = badou.api.badouStorage.get("userinfo");
+      var uid = userinfo ? userinfo.id : 0;
+      var token = userinfo ? userinfo.token : "";
+      if (parseInt(uid) === 0) {
+        $(".btn-userinfo").trigger("click", name, version);
+        return false;
+      }
+      badou.api.ajax(
+        {
+          url: "module/buy",
+          data: {
+            name: name,
+            version: version,
+            uid: uid,
+            token: token,
+            bdversion: Config.bdversion,
+          },
+        },
+        function (data) {
+          top.layer.open({
+            type: 2,
+            title: __("Pay now"),
+            content: data.payurl,
+            area: [
+              $(window).width() > 780 ? "820px" : "95%",
+              $(window).height() > 760 ? "780px" : "95%",
+            ],
+            end: function () {
+              bdTable.api.events.toolbar.refresh();
+            },
+          });
+          return false;
+        },
+        function () {
+          return false;
+        },
+      );
+    };
+
     var install = function (name, version, force, success) {
       var userinfo = badou.api.badouStorage.get("userinfo");
       var uid = userinfo ? userinfo.id : 0;
@@ -941,6 +995,13 @@
 
     $(document).on("click", ".btn-refresh", function () {
       bdTable.api.events.toolbar.refresh();
+    });
+
+    $(document).on("click", ".btn-buy", function () {
+      var that = this;
+      var name = $(that).parents(".operate").data("name");
+      var version = $(that).data("version");
+      buy(name, version);
     });
 
     $(document).on("click", ".btn-install", function () {

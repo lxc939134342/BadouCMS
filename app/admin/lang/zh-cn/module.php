@@ -51,5 +51,8 @@ return [
     'Testdata tips'                                                   => '你还可以继续导入测试数据！',
     'Import testdata'                                                 => '导入测试数据',
     'Skip testdata'                                                   => '暂不导入',
-    'Config'                                                          => '配置'
+    'Config'                                                          => '配置',
+    'Buy'                                                             => '购买',
+    'Buy license'                                                     => '购买授权',
+    'Module already authorized'                                       => '该插件已授权，无需购买，可直接启用',
 ];
