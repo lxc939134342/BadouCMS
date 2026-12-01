@@ -1,0 +1,254 @@
+{layout name="layout/default" /}
+
+<style>
+  /* 颜色一律继承主题变量，明暗两种模式下都不写死，避免深色模式看不清 */
+  .mcp-tools-tips { font-size: 12px; line-height: 1.9; margin: 0; opacity: .62; }
+  .mcp-tools-tips b { font-weight: 600; opacity: 1; }
+  .mcp-tools-count { margin-top: 2px; }
+  .mcp-tool-name { font-family: Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; }
+  .mcp-tool-label { margin-left: 8px; font-size: 12px; opacity: .55; }
+  .mcp-tool-reason { font-size: 12px; opacity: .55; margin-top: 3px; line-height: 1.5; }
+  .mcp-tool-na { opacity: .4; }
+  /* 深色模式下 --theme-color 可能未初始化（值为 null 时 var() 兜底不生效），这里用固定的品牌主色，保证"开着"的开关看得见 */
+  .pear-admin-dark .layui-form-onswitch {
+    border-color: var(--primary-color);
+    background-color: var(--primary-color);
+  }
+  .mcp-batch-count { margin: 0 2px 0 4px; font-size: 12px; opacity: .55; }
+</style>
+
+<div class="layui-card">
+  <div class="layui-card-header">
+    <i class="fa fa-cubes"></i> 工具目录
+    <span class="layui-font-12" style="opacity:.55;margin-left:6px">站点开放给外部 AI 的能力清单</span>
+  </div>
+  <div class="layui-card-body">
+
+    <p class="mcp-tools-tips">
+      这里的开关决定外部 AI 能对站点做什么：<b>可用</b> 会出现在它的工具列表里；<b>已停用</b> 只影响 MCP 端点，不影响后台 AI 助手；<b>默认不开放</b> 是源码、插件安装、账号权限、建表这类高危能力，产品层面不会通过 MCP 暴露。
+    </p>
+    <p class="mcp-tools-tips mcp-tools-count">
+      可用工具 {$summary.available} · 其中只读 {$summary.read} · 其中可写 {$summary.write} · 已停用 {$summary.disabled} · 默认不开放 {$summary.blocked}
+    </p>
+
+    {if $loadError}
+    <div class="layui-elem-quote layui-quote-nm" style="color:#ff5722">读取工具清单失败：{$loadError|htmlentities}</div>
+    {/if}
+
+    <table class="layui-hide" id="mcp-tools"></table>
+  </div>
+</div>
+
+<script type="text/html" id="toolbar-mcp-tools">
+  <a href="javascript:;" lay-event="refresh" class="layui-btn btn-refresh layui-bg-black">
+    <i class="fa fa-refresh"></i>
+  </a>
+  <button type="button" class="layui-btn layui-bg-green btn-disabled disabled" data-mcp-batch="1"
+          {if !$auth->check('mcp/tooltoggle')}style="display:none"{/if}>
+    <i class="fa fa-toggle-on"></i> 批量启用
+  </button>
+  <button type="button" class="layui-btn layui-bg-orange btn-disabled disabled" data-mcp-batch="0"
+          {if !$auth->check('mcp/tooltoggle')}style="display:none"{/if}>
+    <i class="fa fa-toggle-off"></i> 批量停用
+  </button>
+  <span class="mcp-batch-count" id="mcp-batch-count"></span>
+  <button type="button" class="layui-btn layui-btn-primary layui-border-black" id="mcp-tool-quick">
+    <span class="mcp-quick-label">全部</span>
+    <i class="layui-icon layui-icon-down layui-font-12"></i>
+  </button>
+</script>
+
+<script>
+layui.use(['badou', 'form', 'dropdown'], function () {
+  var bdTable = layui.bdTable;
+  var table = layui.table;
+  var form = layui.form;
+  var dropdown = layui.dropdown;
+  var $ = layui.$;
+  var layer = layui.layer;
+
+  var canToggle = {if $auth->check('mcp/tooltoggle')}true{else}false{/if};
+  var TABLE_ID = 'mcp-tools';
+  var quickReady = false;
+
+  bdTable.api.init({
+    table: table,
+    extend: {
+      index_url: 'mcp/tools',
+      table: 'mcp_tool',
+      multi_url: 'mcp/tooltoggle',
+    },
+  });
+
+  // 没有开关权限时不显示勾选列和开关列，避免出现"能选不能改"的列表
+  var headCols = canToggle ? [{ type: 'checkbox', width: 52 }] : [];
+  var switchCols = canToggle ? [{
+    field: 'enabled', title: 'MCP 开关', width: 100, operate: false,
+    templet: function (d) {
+      if (d.state === 'blocked') return '<span class="mcp-tool-na">—</span>';
+      return bdTable.api.formatter.switch.call(this, d);
+    },
+  }] : [];
+
+  bdTable.render({
+    elem: '#mcp-tools',
+    id: TABLE_ID,
+    url: "{:url('mcp/tools')}",
+    pk: 'name',
+    page: true,
+    limit: 20,
+    limits: [20, 50, 100],
+    toolbar: '#toolbar-mcp-tools',
+    even: true,
+    // 默认看全部：停用一个工具后它留在列表里，状态立刻能看见
+    where: { filter: JSON.stringify({ usable: '' }), op: JSON.stringify({ usable: '=' }) },
+    done: function () {
+      // 表格里的开关由 Layui 表单渲染，重载后需要重新渲染
+      form.render();
+      resetBatch();
+      if (quickReady) return;
+      // 复用 Layui 下拉组件，和 CMS 列表的语言切换保持同一种交互
+      dropdown.render({
+        elem: '#mcp-tool-quick',
+        data: [
+          { title: '全部（{$summary.total}）', text: '全部', usable: '' },
+          { title: '可用（{$summary.available}）', text: '可用', usable: '1' },
+          { title: '不可用（{$summary.unavailable}）', text: '不可用', usable: '0' },
+        ],
+        click: function (item) {
+          $('#mcp-tool-quick .mcp-quick-label').text(item.text);
+          applyQuick(item.usable);
+        },
+      });
+      quickReady = true;
+    },
+    cols: [headCols.concat([
+      {
+        field: 'name', title: '工具', minWidth: 280, operate: 'LIKE',
+        templet: function (d) {
+          var html = '<span class="mcp-tool-name">' + layui.util.escape(d.name) + '</span>';
+          if (d.label && d.label !== d.name) {
+            html += '<span class="mcp-tool-label">' + layui.util.escape(d.label) + '</span>';
+          }
+          return '<span title="' + layui.util.escape(d.description || '') + '">' + html + '</span>';
+        },
+      },
+      { field: 'domain', title: '域', width: 70, operate: false },
+      {
+        field: 'permission', title: '需要的权限', width: 190, operate: false,
+        templet: function (d) {
+          return '<code>' + layui.util.escape(d.permission) + '</code>';
+        },
+      },
+      {
+        field: 'write', title: '类型', width: 70, operate: false,
+        templet: function (d) {
+          return d.write
+            ? '<span class="layui-badge layui-bg-orange">写</span>'
+            : '<span class="layui-badge layui-bg-green">读</span>';
+        },
+      },
+      {
+        field: 'call_count', title: '调用/失败', width: 110, sort: true, operate: false,
+        templet: function (d) {
+          return d.call_count + ' / ' + d.error_count;
+        },
+      },
+      {
+        field: 'state', title: '状态', width: 210,
+        searchList: { available: '可用', disabled: '已停用', blocked: '默认不开放' },
+        templet: function (d) {
+          var map = {
+            available: ['可用', 'layui-bg-blue'],
+            disabled: ['已停用', 'layui-bg-orange'],
+            blocked: ['默认不开放', 'layui-bg-gray'],
+          };
+          var item = map[d.state] || [d.state, 'layui-bg-gray'];
+          var html = '<span class="layui-badge ' + item[1] + '" title="' + layui.util.escape(d.reason || '') + '">' + item[0] + '</span>';
+          if (d.state !== 'available' && d.reason) {
+            html += '<div class="mcp-tool-reason">' + layui.util.escape(d.reason) + '</div>';
+          }
+          return html;
+        },
+      },
+      {
+        // 隐藏列：只用于工具栏快捷筛选与高级搜索，不在表格里显示
+        field: 'usable', title: '可用性', hide: true,
+        searchList: { 1: '可用', 0: '不可用' },
+      },
+    ], switchCols)],
+  });
+
+  /* ---------- 批量启用 / 停用 ---------- */
+  function selectedRows() {
+    return table.checkStatus(TABLE_ID).data || [];
+  }
+  function resetBatch() {
+    $('[data-mcp-batch]').addClass('disabled');
+    $('#mcp-batch-count').text('');
+  }
+  // 选中变化时同步“已选 N 个”和批量按钮的可用态（bdTable 自带切换在部分 layui 版本下不触发，这里统一兜底）
+  table.on('checkbox(' + TABLE_ID + ')', function () {
+    var count = selectedRows().length;
+    $('#mcp-batch-count').text(count ? '已选 ' + count + ' 个' : '');
+    $('[data-mcp-batch]').toggleClass('disabled', count === 0);
+  });
+
+  $(document).on('click', '[data-mcp-batch]', function () {
+    var btn = $(this);
+    if (btn.hasClass('disabled')) return;
+
+    var enable = Number(btn.attr('data-mcp-batch')) === 1;
+    var rows = selectedRows();
+    if (rows.length === 0) {
+      layer.msg('先勾选要调整的工具');
+      return;
+    }
+
+    var names = [];
+    var blocked = 0;
+    var same = 0;
+    $.each(rows, function (i, row) {
+      if (row.state === 'blocked') { blocked++; return; }
+      if ((Number(row.enabled) === 1) === enable) { same++; return; }
+      names.push(row.name);
+    });
+
+    if (names.length === 0) {
+      layer.msg(blocked > 0 ? '选中的工具默认不对 MCP 开放，改不了' : '选中的工具已经是这个状态');
+      return;
+    }
+
+    var lines = ['把选中的 <b>' + names.length + '</b> 个工具' + (enable ? '启用' : '停用') + '。'];
+    if (blocked > 0) lines.push(blocked + ' 个默认不开放，会跳过。');
+    if (same > 0) lines.push(same + ' 个已经是这个状态，不会重复处理。');
+
+    layer.confirm(lines.join('<br>'), {
+      title: enable ? '批量启用' : '批量停用',
+      icon: 3,
+      btn: ['确定', '取消'],
+    }, function (index) {
+      layer.close(index);
+      btn.addClass('disabled');
+      layui.badou.api.ajax({
+        url: "{:url('mcp/tooltoggle')}",
+        type: 'post',
+        loading: false,
+        data: { ids: names.join(','), params: 'enabled=' + (enable ? 1 : 0) },
+      }, function () {
+        table.reloadData(TABLE_ID);
+      }, function () {
+        btn.removeClass('disabled');
+      });
+    });
+  });
+
+  // 快捷筛选：直接驱动 bdTable 内置搜索，保持条件与刷新、翻页一致
+  function applyQuick(usable) {
+    var searchForm = $('.badouadmin-commonsearch form');
+    searchForm.find('select[name="usable"]').val(usable);
+    searchForm.find('select[name="state"]').val('');
+    searchForm.find('.commonsearch-submit').trigger('click');
+  }
+});
+</script>

@@ -1,0 +1,82 @@
+{layout name="layout/default" /}
+
+<div class="layui-card">
+  <div class="layui-card-body">
+    <table
+      class="layui-hide"
+      id="mcp-token"
+      data-operate-edit="{:$auth->check('mcp/edit')}"
+      data-operate-del="{:$auth->check('mcp/del')}"
+    ></table>
+  </div>
+</div>
+
+<script type="text/html" id="toolbar-mcp-token">
+  <a href="javascript:;" lay-event="refresh" class="layui-btn btn-refresh layui-bg-black">
+    <i class="fa fa-refresh"></i>
+  </a>
+  <button class="layui-btn layui-bg-green {:$auth->check('mcp/add')?'':'hide'}" lay-event="add">
+    <i class="fa fa-plus"></i> 新增令牌
+  </button>
+  <button class="layui-btn layui-bg-blue btn-disabled disabled {:$auth->check('mcp/edit')?'':'hide'}" lay-event="edit">
+    <i class="fa fa-pencil"></i> 编辑
+  </button>
+  <button class="layui-btn layui-bg-red btn-disabled disabled {:$auth->check('mcp/del')?'':'hide'}" lay-event="del">
+    <i class="fa fa-trash"></i> 删除
+  </button>
+</script>
+
+<script>
+layui.use(['badou'], function () {
+  var bdTable = layui.bdTable;
+  var table = layui.table;
+
+  bdTable.api.init({
+    table: table,
+    extend: {
+      index_url: 'mcp/index',
+      add_url: 'mcp/add',
+      edit_url: 'mcp/edit',
+      del_url: 'mcp/del',
+      multi_url: 'mcp/multi',
+      table: 'mcp_token',
+    },
+  });
+
+  bdTable.render({
+    elem: '#mcp-token',
+    url: "{:url('mcp/index')}",
+    pk: 'id',
+    even: true,
+    toolbar: '#toolbar-mcp-token',
+    cols: [[
+      { type: 'checkbox'},
+      { field: 'id', title: 'ID', width: 70, sort: true},
+      { field: 'name', title: '备注', minWidth: 140},
+      { field: 'admin_text', title: '绑定账号', width: 120, search: false},
+      { field: 'token_prefix', title: '令牌', width: 150, search: false, templet: function (d) {
+        return '<span class="layui-font-gray">' + layui.util.escape(d.token_prefix) + '</span>';
+      }},
+      { field: 'scopes', title: '业务域', width: 110, search: false},
+      { field: 'allow_write', title: '写权限', width: 90, search: false},
+      { field: 'local_only', title: '仅本机', width: 90, search: false},
+      { field: 'expire_time', title: '有效期至', width: 170, search: false, templet: function (d) {
+        return d.expire_time ? layui.util.toDateString(d.expire_time * 1000) : '永久';
+      }},
+      { field: 'last_used_time', title: '最近使用', width: 170, search: false, templet: function (d) {
+        return d.last_used_time ? layui.util.toDateString(d.last_used_time * 1000) : '未使用';
+      }},
+      { field: 'last_used_ip', title: '来源 IP', width: 140, search: false},
+      {
+        field: 'status',
+        title: '状态',
+        width: 100,
+        templet: bdTable.api.formatter.status,
+        searchList: { normal: '正常', hidden: '停用'},
+        custom: { normal: 'green', hidden: 'orange'},
+      },
+      { title: '操作', width: 140, align: 'center', templet: bdTable.api.formatter.operate},
+    ]],
+  });
+});
+</script>

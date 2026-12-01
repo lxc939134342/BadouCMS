@@ -1,0 +1,155 @@
+{layout name="layout/form" /}
+<form class="layui-form" method="post" action="{:url('mcp/edit')}">
+  {:token_field()}
+  <input type="hidden" name="row[id]" value="{$row.id}">
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">备注名称</label>
+    <div class="layui-input-block">
+      <input type="text" name="row[name]" value="{$row.name|htmlentities}" class="layui-input"
+             lay-verify="required" maxlength="50">
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">令牌</label>
+    <div class="layui-input-block">
+      <div class="layui-input" style="line-height:38px;background:#f8f8f8;color:#999">{$row.token_prefix}••••••••</div>
+      <p class="help-block">令牌明文只在生成时显示。怀疑泄露时用下方“重置令牌”，旧令牌会立即失效。</p>
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">业务域</label>
+    <div class="layui-input-block">
+      <input type="checkbox" name="row[scopes][]" value="cms" title="内容（文章、栏目、站点信息）" lay-skin="primary"
+             {if in_array('cms', explode(',', (string)$row['scopes']))}checked{/if}>
+      <input type="checkbox" name="row[scopes][]" value="system" title="系统（附件、环境信息）" lay-skin="primary"
+             {if in_array('system', explode(',', (string)$row['scopes']))}checked{/if}>
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">允许写操作</label>
+    <div class="layui-input-block">
+      <input type="hidden" id="c-allow_write" name="row[allow_write]" value="{$row.allow_write}">
+      <input type="checkbox" data-input-id="c-allow_write" lay-skin="switch" lay-text="允许|只读" value="1"
+             {if $row.allow_write}checked{/if}>
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">仅本机调用</label>
+    <div class="layui-input-block">
+      <input type="hidden" id="c-local_only" name="row[local_only]" value="{$row.local_only}">
+      <input type="checkbox" data-input-id="c-local_only" lay-skin="switch" lay-text="是|否" value="1"
+             {if $row.local_only}checked{/if}>
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">来源 IP 白名单</label>
+    <div class="layui-input-block">
+      <input type="text" name="row[ip_allow]" value="{$row.ip_allow|htmlentities}" class="layui-input"
+             placeholder="留空不限制；支持 CIDR，逗号分隔">
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">绑定语言</label>
+    <div class="layui-input-block">
+      <select name="row[acode]">
+        <option value="">跟随站点默认语言</option>
+        {volist name="languages" id="lang"}
+        <option value="{$lang.acode}" {if $row.acode == $lang.acode}selected{/if}>{$lang.name}（{$lang.acode}）</option>
+        {/volist}
+      </select>
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">每分钟上限</label>
+    <div class="layui-input-block">
+      <input type="number" name="row[rate_limit]" value="{$row.rate_limit}" min="10" max="3000" class="layui-input">
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">有效期（天）</label>
+    <div class="layui-input-block">
+      <input type="number" name="row[expire_days]" value="" min="0" max="3650" class="layui-input"
+             placeholder="留空保持不变；0 表示永久">
+      <p class="help-block">当前：{if $row.expire_time}{:date('Y-m-d H:i', (int)$row['expire_time'])} 到期{else}永久有效{/if}</p>
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">状态</label>
+    <div class="layui-input-block">
+      <select name="row[status]">
+        <option value="normal" {if $row.status == 'normal'}selected{/if}>正常</option>
+        <option value="hidden" {if $row.status == 'hidden'}selected{/if}>停用</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="layui-form-item layui-form-text">
+    <label class="layui-form-label">工具白名单</label>
+    <div class="layui-input-block">
+      <textarea name="row[tool_allow]" class="layui-textarea" placeholder="留空表示按业务域放行">{$row.tool_allow|htmlentities}</textarea>
+    </div>
+  </div>
+
+  <div class="layui-form-item layui-form-text">
+    <label class="layui-form-label">工具黑名单</label>
+    <div class="layui-input-block">
+      <textarea name="row[tool_deny]" class="layui-textarea" placeholder="优先级最高">{$row.tool_deny|htmlentities}</textarea>
+    </div>
+  </div>
+
+  <div class="layui-form-item layer-footer hide">
+    <div class="layui-input-block">
+      <button class="layui-btn btn-theme-color" lay-submit lay-filter="mcp-token-edit">保存</button>
+      {if $auth->check('mcp/rotate')}
+      <button type="button" class="layui-btn layui-btn-danger" id="btn-rotate">重置令牌</button>
+      {/if}
+    </div>
+  </div>
+</form>
+
+<script>
+layui.use(['badou', 'form'], function () {
+  var bdForm = layui.bdForm;
+  var form = layui.form;
+  var layer = layui.layer;
+  var $ = layui.$;
+
+  form.on('switch', function (data) {
+    var id = $(data.elem).attr('data-input-id');
+    if (id) {
+      $('#' + id).val(data.elem.checked ? '1' : '0');
+    }
+  });
+
+  bdForm.api.bindevent($('form.layui-form'));
+
+  $('#btn-rotate').on('click', function () {
+    layer.confirm('重置后旧令牌立即失效，使用它的 AI 工具会马上无法调用。是否继续？', { title: '重置令牌', icon: 3}, function (index) {
+      layer.close(index);
+      layui.badou.api.ajax({ "url": "{:url('mcp/rotate')}",
+        type: 'post',
+        data: { ids: '{$row.id}', __token__: $('input[name="__token__"]').val()}
+      }, function (data) {
+        var token = data && data.token ? data.token : '';
+        parent.layui.layer.alert(
+          '<div style="line-height:1.9">新的令牌只会显示这一次：' +
+          '<div style="margin-top:8px;padding:10px;background:#f7f7f7;border-radius:4px;word-break:break-all;font-family:monospace">' +
+          layui.util.escape(token) + '</div></div>',
+          { title: '令牌已重置', area: ['520px', 'auto']}
+        );
+        return false;
+      });
+    });
+  });
+});
+</script>

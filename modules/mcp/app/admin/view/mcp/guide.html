@@ -1,0 +1,1018 @@
+{layout name="layout/default" /}
+
+<style>
+/* ============================================================
+   连接指引 · MCP
+   机器侧（端点 / 终端）用深色面板，人侧（说明 / 表单）用留白与细线。
+   ============================================================ */
+.mcp-page {
+  --g-ink: #12161c;
+  --g-ink-2: #3f4855;
+  --g-ink-3: #6b7686;
+  --g-line: #e4e8ef;
+  --g-line-2: #eef1f6;
+  --g-panel: #0f141a;
+  --g-panel-2: #171e27;
+  --g-panel-line: rgba(255, 255, 255, 0.09);
+  --g-panel-ink: #eef2f7;
+  --g-panel-ink-3: #8b96a6;
+  --g-brand: #ff6c02;
+  --g-brand-deep: #b8480a;
+  --g-brand-wash: #fff4ea;
+  --g-ok: #12a150;
+  --g-bad: #d92d20;
+  --g-track: #d5dce6;
+  --g-subtle: #f8fafc;
+  --g-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 24px 26px 72px;
+  color: var(--g-ink-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.mcp-page *,
+.mcp-page *::before,
+.mcp-page *::after { box-sizing: border-box; }
+.mcp-page h1,
+.mcp-page h2,
+.mcp-page p,
+.mcp-page ul,
+.mcp-page dl,
+.mcp-page dd { margin: 0; padding: 0; }
+.mcp-page ul { list-style: none; }
+.mcp-page code { font-family: var(--g-mono); font-size: 0.94em; }
+.mcp-page a { color: var(--g-brand-deep); text-decoration: none; }
+.mcp-page a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mcp-page :focus-visible { outline: 2px solid var(--g-brand); outline-offset: 2px; border-radius: 4px; }
+
+/* --- 页头 --- */
+.mcp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; }
+.mcp-title { font-size: 24px; line-height: 1.3; font-weight: 600; color: var(--g-ink); letter-spacing: -0.2px; }
+.mcp-lede { margin-top: 8px; max-width: 620px; font-size: 13.5px; line-height: 1.75; color: var(--g-ink-3); text-wrap: pretty; }
+.mcp-nav { display: flex; gap: 18px; padding-top: 6px; white-space: nowrap; }
+.mcp-nav a { font-size: 13px; color: var(--g-ink-3); }
+.mcp-nav a:hover { color: var(--g-brand-deep); }
+
+/* --- 端点面板：页面上唯一的深色主块 --- */
+.mcp-endpoint {
+  margin-top: 20px;
+  padding: 14px 18px 13px;
+  border-radius: 12px;
+  background: var(--g-panel);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  color: var(--g-panel-ink);
+}
+.mcp-endpoint-top { display: flex; align-items: center; gap: 12px; }
+.mcp-endpoint-label { font-size: 12px; color: var(--g-panel-ink-3); }
+.mcp-endpoint-top .mcp-spacer { flex: 1 1 auto; }
+.mcp-state { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--g-panel-ink-3); }
+.mcp-state b { font-weight: 500; color: var(--g-panel-ink); }
+.mcp-led { position: relative; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--g-ok); }
+.mcp-state--on .mcp-led { box-shadow: 0 0 0 3px rgba(18, 161, 80, 0.18); animation: mcp-breathe 3.6s ease-in-out infinite; }
+.mcp-state--off .mcp-led { background: #f04438; box-shadow: 0 0 0 3px rgba(240, 68, 56, 0.18); }
+@keyframes mcp-breathe {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(18, 161, 80, 0.18); }
+  50% { box-shadow: 0 0 0 5px rgba(18, 161, 80, 0.06); }
+}
+
+.mcp-endpoint-url-row { display: flex; align-items: center; gap: 16px; margin-top: 9px; }
+.mcp-endpoint-url {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--g-mono);
+  font-size: 17px;
+  line-height: 1.5;
+  color: #f4f7fa;
+  word-break: break-all;
+}
+.mcp-endpoint-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid var(--g-panel-line);
+}
+.mcp-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--g-panel-line);
+  border-radius: 5px;
+  font-family: var(--g-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  color: #a9b4c2;
+}
+.mcp-endpoint-fallback { margin-left: auto; font-size: 12px; color: var(--g-panel-ink-3); }
+.mcp-endpoint-fallback code { color: #c9d2de; }
+
+/* --- 深色面板内的复制按钮 --- */
+.mcp-copy {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--g-panel-line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #ccd5e0;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.mcp-copy:hover { background: rgba(255, 255, 255, 0.11); color: #fff; }
+.mcp-copy.is-done { color: #6fdc9d; border-color: rgba(111, 220, 157, 0.4); background: rgba(18, 161, 80, 0.16); }
+
+/* --- 提醒条 --- */
+.mcp-alerts { display: grid; gap: 8px; margin-top: 10px; }
+.mcp-alert {
+  display: flex;
+  gap: 10px;
+  padding: 9px 14px;
+  border: 1px solid #f3ddae;
+  border-radius: 10px;
+  background: #fffaf0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #7a5200;
+}
+.mcp-alert .mcp-led { margin-top: 8px; background: #e8a317; box-shadow: 0 0 0 3px rgba(232, 163, 23, 0.16); }
+.mcp-alert-lines { flex: 1 1 auto; min-width: 0; }
+.mcp-alert-lines p + p { margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(122, 82, 0, 0.2); }
+
+/* --- 工作区：左代码 / 右注意 --- */
+.mcp-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 286px;
+  gap: 38px;
+  align-items: start;
+  margin-top: 28px;
+}
+
+/* 接入方式 */
+.mcp-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #eef1f6;
+}
+.mcp-tab {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--g-ink-3);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.18s, color 0.18s, box-shadow 0.18s;
+}
+.mcp-tab:hover { color: var(--g-ink); }
+.mcp-tab[aria-selected="true"] {
+  background: #fff;
+  color: var(--g-brand-deep);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08), 0 0 0 1px rgba(16, 24, 40, 0.04);
+}
+
+.mcp-panel { display: none; }
+.mcp-panel.is-active { display: block; }
+.mcp-panel-desc { margin-top: 15px; max-width: 620px; font-size: 13px; line-height: 1.8; color: var(--g-ink-2); text-wrap: pretty; }
+.mcp-panel-desc code { padding: 1px 5px; border-radius: 4px; background: #f2f5f9; color: #445; font-size: 12px; word-break: break-all; }
+
+/* 终端 */
+.mcp-term {
+  margin-top: 13px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--g-panel);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.mcp-term-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px 7px 14px;
+  border-bottom: 1px solid var(--g-panel-line);
+  background: var(--g-panel-2);
+}
+.mcp-term-file { font-family: var(--g-mono); font-size: 11.5px; color: #93a0b1; }
+.mcp-term-bar .mcp-spacer { flex: 1 1 auto; }
+.mcp-code {
+  padding: 13px 16px 15px;
+  overflow-x: auto;
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  font-family: var(--g-mono);
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: #cfd8e3;
+  tab-size: 2;
+}
+.mcp-code--wrap {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.mcp-code .t-key { color: #9ec5ff; }
+.mcp-code .t-str { color: #ffd8a8; }
+.mcp-code .t-num { color: #a5e3c0; }
+.mcp-code .t-lit { color: #d7a5f5; }
+.mcp-code .t-cmt { color: #6b7787; }
+
+.mcp-note { margin-top: 9px; font-size: 12px; line-height: 1.8; color: var(--g-ink-3); text-wrap: pretty; }
+.mcp-note + .mcp-note { margin-top: 3px; }
+.mcp-note code { padding: 1px 5px; border-radius: 4px; background: #f2f5f9; color: #445; word-break: break-all; }
+.mcp-inline-copy {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--g-brand-deep);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mcp-inline-copy:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* 右侧说明 */
+.mcp-aside { display: grid; gap: 24px; padding-top: 4px; }
+.mcp-aside-block { border-top: 2px solid var(--g-line); padding-top: 13px; }
+.mcp-aside-title { font-size: 13px; font-weight: 600; color: var(--g-ink); }
+.mcp-rules { display: grid; gap: 9px; margin-top: 10px !important; }
+.mcp-rules li { position: relative; padding-left: 13px; font-size: 12.5px; line-height: 1.75; color: var(--g-ink-2); }
+.mcp-rules li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #c3cbd8;
+}
+.mcp-errors { margin-top: 10px !important; font-size: 12.5px; line-height: 1.7; }
+.mcp-errors > div {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--g-line-2);
+}
+.mcp-errors > div:first-child { border-top: 0; padding-top: 0; }
+.mcp-errors dt { font-family: var(--g-mono); font-size: 11.5px; color: var(--g-ink); }
+.mcp-errors dd { color: var(--g-ink-3); }
+
+/* --- 通用区块 --- */
+.mcp-section { margin-top: 38px; padding-top: 24px; border-top: 1px solid var(--g-line); }
+.mcp-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.mcp-section-title { font-size: 16px; font-weight: 600; color: var(--g-ink); }
+.mcp-section-desc { margin-top: 6px; max-width: 660px; font-size: 13px; line-height: 1.75; color: var(--g-ink-3); text-wrap: pretty; }
+
+.mcp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.mcp-btn--primary { background: var(--g-brand); color: #fff; }
+.mcp-btn--primary:hover { background: #ea6200; }
+.mcp-btn--ghost { background: #fff; border-color: var(--g-line); color: var(--g-ink-2); }
+.mcp-btn--ghost:hover { border-color: #c8d0dc; background: #f8fafc; color: var(--g-ink); }
+.mcp-btn[disabled] { opacity: 0.55; cursor: default; }
+
+/* 自检 */
+.mcp-checks { margin-top: 15px; border: 1px solid var(--g-line); border-radius: 12px; overflow: hidden; background: #fff; }
+.mcp-checks--idle { border-style: dashed; border-color: #d8dfe9; background: #fafbfc; }
+.mcp-checks-idle { display: flex; gap: 10px; padding: 16px 18px; font-size: 12.5px; line-height: 1.7; color: var(--g-ink-3); }
+.mcp-checks-idle code { color: var(--g-ink-2); }
+.mcp-checks-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--g-line-2);
+  background: var(--g-subtle);
+  font-size: 12.5px;
+  color: var(--g-ink-3);
+}
+.mcp-checks-summary b { color: var(--g-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.mcp-check { display: flex; gap: 10px; padding: 8px 16px; border-top: 1px solid var(--g-line-2); }
+.mcp-check:first-child { border-top: 0; }
+.mcp-check .mcp-led { margin-top: 7px; }
+.mcp-check .mcp-led--bad { background: var(--g-bad); box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.12); }
+.mcp-check-name { font-size: 13px; font-weight: 500; color: var(--g-ink); }
+.mcp-check-detail { font-size: 12.5px; line-height: 1.7; color: var(--g-ink-3); word-break: break-word; }
+.mcp-check--bad .mcp-check-detail { color: var(--g-ink-2); }
+
+/* 表单内联行 */
+.mcp-field { margin-top: 14px; }
+.mcp-field-label { display: block; margin-bottom: 6px; font-size: 12.5px; color: var(--g-ink-3); }
+.mcp-inline { display: flex; flex-wrap: wrap; gap: 10px; }
+.mcp-input {
+  flex: 1 1 320px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--g-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--g-ink);
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.mcp-input::placeholder { color: #a3adbb; }
+.mcp-input:focus {
+  outline: 0;
+  border-color: var(--g-brand);
+  box-shadow: 0 0 0 3px rgba(255, 108, 2, 0.12);
+}
+.mcp-input--mono { font-family: var(--g-mono); font-size: 12.5px; }
+.mcp-input--num { font-variant-numeric: tabular-nums; }
+
+.mcp-secret {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--g-brand-wash);
+  color: var(--g-brand-deep);
+  font-size: 11.5px;
+}
+
+/* 开关 */
+.mcp-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.mcp-switch-track {
+  position: relative;
+  display: block;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--g-track);
+  transition: background-color 0.18s;
+}
+.mcp-switch-dot {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.22);
+  transition: transform 0.18s;
+}
+.mcp-switch[aria-checked="true"] .mcp-switch-track { background: var(--g-brand); }
+.mcp-switch[aria-checked="true"] .mcp-switch-dot { transform: translateX(16px); }
+.mcp-switch-text { min-width: 3.2em; text-align: left; font-size: 12.5px; color: var(--g-ink-3); }
+.mcp-switch[aria-checked="true"] .mcp-switch-text { color: var(--g-ink-2); }
+
+/* 令牌条：一行式，和代码块区分开 */
+.mcp-term--token {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px 9px 14px;
+  background: var(--g-panel-2);
+}
+.mcp-token {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--g-mono);
+  font-size: 12.5px;
+  color: #e6ebf2;
+}
+
+/* 助手：生成前的等待态 */
+.mcp-empty {
+  margin-top: 14px;
+  padding: 14px 16px 12px;
+  border: 1px dashed #d8dfe9;
+  border-radius: 12px;
+  background: #fafbfc;
+}
+.mcp-empty-title { font-size: 12.5px; color: var(--g-ink-3); }
+.mcp-empty-steps { margin-top: 8px !important; display: grid; gap: 6px; counter-reset: mcp-step; }
+.mcp-empty-steps li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--g-ink-2);
+  counter-increment: mcp-step;
+}
+.mcp-empty-steps li::before {
+  content: counter(mcp-step);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #f1f4f8;
+  color: var(--g-ink-3);
+  font-family: var(--g-mono);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* 参数行 */
+.mcp-kv { margin-top: 12px; border-top: 1px solid var(--g-line); }
+.mcp-kv-row {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--g-line-2);
+}
+.mcp-kv-key { font-size: 12px; color: var(--g-ink-3); }
+.mcp-kv-val { font-family: var(--g-mono); font-size: 11.5px; line-height: 1.7; color: var(--g-ink-2); word-break: normal; overflow-wrap: anywhere; }
+
+/* 设置面板 */
+.mcp-settings { margin-top: 15px; border: 1px solid var(--g-line); border-radius: 12px; background: #fff; }
+.mcp-group-caption {
+  padding: 7px 16px;
+  border-bottom: 1px solid var(--g-line-2);
+  background: var(--g-subtle);
+  font-size: 12px;
+  color: var(--g-ink-3);
+}
+.mcp-group-caption:first-child { border-radius: 12px 12px 0 0; }
+.mcp-group-caption + .mcp-row { border-top: 0; }
+.mcp-group-caption:not(:first-child) { border-top: 1px solid var(--g-line-2); }
+.mcp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--g-line-2);
+}
+.mcp-row:first-child { border-top: 0; }
+.mcp-row-main { min-width: 0; }
+.mcp-row-label { display: block; font-size: 13px; font-weight: 500; color: var(--g-ink); }
+.mcp-row-desc { margin-top: 3px; max-width: 640px; font-size: 12.5px; line-height: 1.7; color: var(--g-ink-3); }
+.mcp-row-ctl { flex: 0 0 auto; display: flex; align-items: center; }
+.mcp-row-ctl .mcp-input { flex: 0 0 300px; width: 300px; }
+.mcp-settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--g-line);
+  background: #fcfdfe;
+  border-radius: 0 0 12px 12px;
+}
+.mcp-foot-hint { font-size: 12px; color: var(--g-ink-3); }
+
+/* --- 窄屏 --- */
+@media (max-width: 1020px) {
+  .mcp-work { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .mcp-aside { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+}
+@media (max-width: 720px) {
+  .mcp-page { padding: 18px 16px 56px; }
+  .mcp-head { display: block; }
+  .mcp-nav { padding-top: 14px; }
+  .mcp-endpoint-url { font-size: 14px; }
+  .mcp-endpoint-fallback { margin-left: 0; width: 100%; }
+  .mcp-row { display: block; }
+  .mcp-row-ctl { margin-top: 10px; }
+  .mcp-row-ctl .mcp-input { flex: 1 1 auto; width: 100%; }
+  .mcp-section-head { display: block; }
+  .mcp-section-head .mcp-btn { margin-top: 12px; }
+  .mcp-tabs { display: flex; width: 100%; }
+  .mcp-tab { flex: 1 1 auto; padding: 0 8px; }
+  .mcp-settings-foot { justify-content: space-between; }
+}
+
+/* --- 暗色 --- */
+.pear-admin-dark .mcp-page {
+  --g-ink: #f2f5f8;
+  --g-ink-2: #c3cbd7;
+  --g-ink-3: #909cab;
+  --g-line: #2b323b;
+  --g-line-2: #232a32;
+  --g-brand-deep: #ff9550;
+  --g-brand-wash: rgba(255, 108, 2, 0.14);
+  --g-track: #3a424e;
+  --g-subtle: #1d222a;
+  --g-panel: #161c24;
+  --g-panel-2: #1e2630;
+  --g-panel-line: rgba(255, 255, 255, 0.1);
+}
+.pear-admin-dark .mcp-endpoint,
+.pear-admin-dark .mcp-term { border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: none; }
+.pear-admin-dark .mcp-tabs { background: #1b2028; }
+.pear-admin-dark .mcp-tab[aria-selected="true"] { background: #2a323d; box-shadow: none; color: #ffb179; }
+.pear-admin-dark .mcp-checks,
+.pear-admin-dark .mcp-settings { background: #191d24; }
+.pear-admin-dark .mcp-checks--idle { background: #14181e; border-color: #333b46; }
+.pear-admin-dark .mcp-empty { background: #14181e; border-color: #333b46; }
+.pear-admin-dark .mcp-empty-steps li::before { background: #2a323d; }
+.pear-admin-dark .mcp-settings-foot { background: #1b2028; }
+.pear-admin-dark .mcp-btn--ghost { background: #191d24; border-color: #333b46; color: #dfe5ec; }
+.pear-admin-dark .mcp-btn--ghost:hover { background: #222932; }
+.pear-admin-dark .mcp-input { background: #14181e; border-color: #333b46; color: #eef2f7; }
+.pear-admin-dark .mcp-panel-desc code,
+.pear-admin-dark .mcp-note code { background: #222932; color: #c9d3e0; }
+.pear-admin-dark .mcp-rules li::before { background: #4a5462; }
+.pear-admin-dark .mcp-alert { background: rgba(232, 163, 23, 0.1); border-color: rgba(232, 163, 23, 0.35); color: #f2c14e; }
+.pear-admin-dark .mcp-alert-lines p + p { border-top-color: rgba(242, 193, 78, 0.24); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mcp-page *,
+  .mcp-page *::before,
+  .mcp-page *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<div class="mcp-page">
+
+  <header class="mcp-head">
+    <div>
+      <h1 class="mcp-title">连接指引</h1>
+      <p class="mcp-lede">外部 AI 客户端只认这一个端点。选好接入方式，把片段贴进配置，再运行自检确认能通。</p>
+    </div>
+    <nav class="mcp-nav" aria-label="相关页面">
+      <a href="{:url('mcp/tools')}" data-tab data-title="工具目录">工具目录</a>
+      <a href="{:url('mcp/log')}" data-tab data-title="调用日志">调用日志</a>
+      <a href="{:url('mcp/index')}" data-tab data-title="令牌管理">令牌管理</a>
+    </nav>
+  </header>
+
+  <section class="mcp-endpoint" aria-label="MCP 端点">
+    <div class="mcp-endpoint-top">
+      <span class="mcp-endpoint-label">MCP 端点</span>
+      <span class="mcp-spacer"></span>
+      <span class="mcp-state {if $settings.enabled == '1'}mcp-state--on{else}mcp-state--off{/if}"><i class="mcp-led"></i><b>{if $settings.enabled == '1'}已启用{else}已停用{/if}</b></span>
+      <span class="mcp-state">{if $settings.loopback_only == '1'}仅本机{else}所有来源{/if}</span>
+      <span class="mcp-state">{$tokenCount} 个可用令牌</span>
+    </div>
+    <div class="mcp-endpoint-url-row">
+      <code class="mcp-endpoint-url" id="mcp-endpoint-text">{$endpoint|htmlentities}</code>
+      <button type="button" class="mcp-copy" data-copy="#mcp-endpoint-text">复制端点</button>
+    </div>
+    <div class="mcp-endpoint-meta">
+      <span class="mcp-chip">POST</span>
+      <span class="mcp-chip">JSON-RPC 2.0</span>
+      <span class="mcp-chip">Bearer 令牌</span>
+      <span class="mcp-endpoint-fallback">伪静态不可用时：<code>{$endpointFallback|htmlentities}</code></span>
+    </div>
+  </section>
+
+  {if $warnings}
+  <div class="mcp-alerts">
+    <div class="mcp-alert">
+      <i class="mcp-led"></i>
+      <div class="mcp-alert-lines">
+        {volist name="warnings" id="warning"}<p>{$warning|htmlentities}</p>{/volist}
+      </div>
+    </div>
+  </div>
+  {/if}
+
+  <div class="mcp-work">
+    <section aria-label="接入方式">
+      <div class="mcp-tabs" role="tablist" aria-label="接入方式">
+        <button type="button" class="mcp-tab" role="tab" id="tab-http" aria-controls="panel-http" aria-selected="true" data-panel="http">HTTP 直连</button>
+        <button type="button" class="mcp-tab" role="tab" id="tab-stdio" aria-controls="panel-stdio" aria-selected="false" data-panel="stdio" tabindex="-1">stdio 桥接</button>
+        {if $auth->check('mcp/helper')}
+        <button type="button" class="mcp-tab" role="tab" id="tab-helper" aria-controls="panel-helper" aria-selected="false" data-panel="helper" tabindex="-1">八斗助手</button>
+        {/if}
+      </div>
+
+      <div class="mcp-panel is-active" id="panel-http" role="tabpanel" aria-labelledby="tab-http">
+        <p class="mcp-panel-desc">支持 HTTP 传输的客户端（WorkBuddy、DeepSeek Harness、Cursor）把这段写进自己的 MCP 配置，重启客户端就能看到工具。</p>
+        <div class="mcp-term">
+          <div class="mcp-term-bar">
+            <span class="mcp-term-file">mcp.json</span>
+            <span class="mcp-spacer"></span>
+            <button type="button" class="mcp-copy" data-copy="#cfg-http">复制</button>
+          </div>
+<pre class="mcp-code" id="cfg-http" data-lang="json">{$httpConfig|htmlentities}</pre>
+        </div>
+        <p class="mcp-note">令牌在<a href="{:url('mcp/index')}" data-tab data-title="令牌管理">令牌管理</a>里生成，明文只显示一次，丢了只能重置。</p>
+      </div>
+
+      <div class="mcp-panel" id="panel-stdio" role="tabpanel" aria-labelledby="tab-stdio" hidden>
+        <p class="mcp-panel-desc">只支持 stdio 的桌面客户端，用插件自带的 PHP 桥接脚本转一层，服务器上不用装 Node。</p>
+        <div class="mcp-term">
+          <div class="mcp-term-bar">
+            <span class="mcp-term-file">mcp.json · stdio</span>
+            <span class="mcp-spacer"></span>
+            <button type="button" class="mcp-copy" data-copy="#cfg-stdio">复制</button>
+          </div>
+<pre class="mcp-code" id="cfg-stdio" data-lang="json">{$stdioConfig|htmlentities}</pre>
+        </div>
+        <p class="mcp-note">令牌走环境变量，不写进命令行参数，避免被 <code>ps</code> 看到。上面的 <code>/path/to/badoucms</code> 换成站点的实际部署目录。</p>
+        <div class="mcp-kv">
+          <div class="mcp-kv-row">
+            <span class="mcp-kv-key">桥接脚本</span>
+            <code class="mcp-kv-val" id="kv-bridge">{$bridgeRelative|htmlentities}</code>
+            <button type="button" class="mcp-inline-copy" data-copy="#kv-bridge">复制</button>
+          </div>
+          <div class="mcp-kv-row">
+            <span class="mcp-kv-key">本站路径</span>
+            <code class="mcp-kv-val" id="kv-bridge-abs">{$bridgePath|htmlentities}</code>
+            <button type="button" class="mcp-inline-copy" data-copy="#kv-bridge-abs">复制</button>
+          </div>
+          <div class="mcp-kv-row">
+            <span class="mcp-kv-key">手工运行</span>
+            <code class="mcp-kv-val" id="kv-cmd">BADOU_MCP_URL={$endpoint|htmlentities} BADOU_MCP_TOKEN=你的令牌 php {$bridgePath|htmlentities}</code>
+            <button type="button" class="mcp-inline-copy" data-copy="#kv-cmd">复制</button>
+          </div>
+        </div>
+        <p class="mcp-note">桥接脚本随插件一起安装，路径是相对站点根目录的；“本站路径”只在客户端和站点跑在同一台机器时才能直接用。</p>
+      </div>
+
+      {if $auth->check('mcp/helper')}
+      <div class="mcp-panel" id="panel-helper" role="tabpanel" aria-labelledby="tab-helper" hidden>
+        <p class="mcp-panel-desc">八斗助手把补丁文件当作用户配置层，写入下面的片段后会热加载。每次生成都会新建一个<strong>只读</strong>令牌，明文只显示这一次。</p>
+        <div class="mcp-field">
+          <label class="mcp-field-label" for="mcp-helper-endpoint">MCP 端点</label>
+          <div class="mcp-inline">
+            <input type="text" id="mcp-helper-endpoint" class="mcp-input mcp-input--mono" value="{$endpoint|htmlentities}">
+            <button type="button" class="mcp-btn mcp-btn--primary" id="btn-mcp-helper">生成接入配置</button>
+            <a href="{:url('mcp/helpersync')}" class="mcp-btn mcp-btn--ghost"><i class="fa fa-download"></i> 下载同步脚本</a>
+          </div>
+          <p class="mcp-note">片段写入 <code>{$helperProfile|htmlentities}</code>，只替换带 badoucms 标记的那一段。</p>
+        </div>
+
+        <div id="mcp-helper-empty" class="mcp-empty">
+          <p class="mcp-empty-title">生成后按三步走</p>
+          <ol class="mcp-empty-steps">
+            <li>复制令牌与补丁片段。</li>
+            <li>在助手所在的电脑执行一次同步命令，或下载脚本后执行。</li>
+            <li>重启 AI 工作台，工具列表里会出现 badoucms。</li>
+          </ol>
+        </div>
+
+        <div id="mcp-helper-result" hidden>
+          <div class="mcp-term mcp-term--token">
+            <span class="mcp-term-file">令牌</span>
+            <code class="mcp-token" id="mcp-helper-token"></code>
+            <span class="mcp-secret">只显示一次</span>
+            <button type="button" class="mcp-copy" data-copy="#mcp-helper-token">复制</button>
+          </div>
+
+          <div class="mcp-term">
+            <div class="mcp-term-bar">
+              <span class="mcp-term-file">cordis.patch.yml</span>
+              <span class="mcp-spacer"></span>
+              <button type="button" class="mcp-copy" data-copy="#mcp-helper-patch">复制</button>
+            </div>
+<pre class="mcp-code" id="mcp-helper-patch" data-lang="yaml"></pre>
+          </div>
+
+          <div class="mcp-term">
+            <div class="mcp-term-bar">
+              <span class="mcp-term-file">一键同步命令</span>
+              <span class="mcp-spacer"></span>
+              <button type="button" class="mcp-copy" data-copy="#mcp-helper-command">复制</button>
+            </div>
+<pre class="mcp-code mcp-code--wrap" id="mcp-helper-command" data-lang="bash"></pre>
+          </div>
+        </div>
+      </div>
+      {/if}
+    </section>
+
+    <aside class="mcp-aside">
+      <div class="mcp-aside-block">
+        <h2 class="mcp-aside-title">本机运行的底线</h2>
+        <ul class="mcp-rules">
+          <li>令牌勾上「仅本机调用」，只接受 127.0.0.1 与 ::1，泄露也出不了公网。</li>
+          <li>不需要 AI 改内容就别开「允许写操作」；需要时，写操作仍要你确认第二次。</li>
+          <li>令牌只写进客户端配置或 0600 权限的文件，不要贴进聊天工具。</li>
+          <li>怀疑泄露：在「令牌管理」重置，旧令牌立刻失效。</li>
+        </ul>
+      </div>
+      <div class="mcp-aside-block">
+        <h2 class="mcp-aside-title">连不上先看错误码</h2>
+        <dl class="mcp-errors">
+          <div><dt>401 / 403</dt><dd>令牌无效、域名没登记，或公网走的是 HTTP</dd></div>
+          <div><dt>429</dt><dd>触发限流，按 Retry-After 间隔再试</dd></div>
+          <div><dt>approval_*</dt><dd>确认令牌过期、参数被改或重复使用</dd></div>
+        </dl>
+      </div>
+    </aside>
+  </div>
+
+  <section class="mcp-section" aria-labelledby="sec-health">
+    <div class="mcp-section-head">
+      <div>
+        <h2 class="mcp-section-title" id="sec-health">自检</h2>
+        <p class="mcp-section-desc">连不上通常是三件事：插件没启用、密钥缺文件、域名没登记。点一次就能全部核对。</p>
+      </div>
+      <button type="button" class="mcp-btn mcp-btn--ghost" id="btn-mcp-health">运行自检</button>
+    </div>
+    <div id="mcp-health-result" class="mcp-checks mcp-checks--idle" aria-live="polite">
+      <div class="mcp-checks-idle">
+        <span>还没有运行过。检查会覆盖依赖、密钥、工具清单、Host 登记、传输安全和最近 24 小时的调用。</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="mcp-section" aria-labelledby="sec-settings">
+    <div class="mcp-section-head">
+      <div>
+        <h2 class="mcp-section-title" id="sec-settings">安全设置</h2>
+        <p class="mcp-section-desc">这里的开关决定端点能不能被访问，保存后立刻生效。</p>
+      </div>
+    </div>
+
+    <form class="layui-form mcp-settings" method="post" action="{:url('mcp/setting')}">
+      {:token_field()}
+
+      <div class="mcp-group-caption">访问控制</div>
+
+      <div class="mcp-row">
+        <div class="mcp-row-main">
+          <span class="mcp-row-label" id="lbl-enabled">启用端点</span>
+          <p class="mcp-row-desc">关闭后端点返回 503，已签发的令牌保留，重新打开就能继续用。</p>
+        </div>
+        <div class="mcp-row-ctl">
+          <input type="hidden" id="c-enabled" name="row[enabled]" value="{if $settings.enabled == '1'}1{else}0{/if}">
+          <button type="button" class="mcp-switch" role="switch" aria-checked="{if $settings.enabled == '1'}true{else}false{/if}" aria-labelledby="lbl-enabled" data-input="#c-enabled" data-on="已启用" data-off="已停用">
+            <span class="mcp-switch-track"><span class="mcp-switch-dot"></span></span>
+            <span class="mcp-switch-text">{if $settings.enabled == '1'}已启用{else}已停用{/if}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mcp-row">
+        <div class="mcp-row-main">
+          <span class="mcp-row-label" id="lbl-loopback">仅本机访问</span>
+          <p class="mcp-row-desc">整个端点只接受回环地址，适合只在服务器本机跑 Agent 的场景。</p>
+        </div>
+        <div class="mcp-row-ctl">
+          <input type="hidden" id="c-loopback_only" name="row[loopback_only]" value="{if $settings.loopback_only == '1'}1{else}0{/if}">
+          <button type="button" class="mcp-switch" role="switch" aria-checked="{if $settings.loopback_only == '1'}true{else}false{/if}" aria-labelledby="lbl-loopback" data-input="#c-loopback_only" data-on="已开启" data-off="已关闭">
+            <span class="mcp-switch-track"><span class="mcp-switch-dot"></span></span>
+            <span class="mcp-switch-text">{if $settings.loopback_only == '1'}已开启{else}已关闭{/if}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mcp-row">
+        <div class="mcp-row-main">
+          <span class="mcp-row-label" id="lbl-insecure">本机允许 HTTP</span>
+          <p class="mcp-row-desc">只对回环地址生效；公网访问始终要求 HTTPS。</p>
+        </div>
+        <div class="mcp-row-ctl">
+          <input type="hidden" id="c-allow_insecure_localhost" name="row[allow_insecure_localhost]" value="{if $settings.allow_insecure_localhost == '1'}1{else}0{/if}">
+          <button type="button" class="mcp-switch" role="switch" aria-checked="{if $settings.allow_insecure_localhost == '1'}true{else}false{/if}" aria-labelledby="lbl-insecure" data-input="#c-allow_insecure_localhost" data-on="已允许" data-off="已禁止">
+            <span class="mcp-switch-track"><span class="mcp-switch-dot"></span></span>
+            <span class="mcp-switch-text">{if $settings.allow_insecure_localhost == '1'}已允许{else}已禁止{/if}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mcp-group-caption">域名与审计</div>
+
+      <div class="mcp-row">
+        <div class="mcp-row-main">
+          <label class="mcp-row-label" for="site_host">站点域名</label>
+          <p class="mcp-row-desc">用于 Host 校验，挡住 DNS rebinding 把本机端点暴露给网页。</p>
+        </div>
+        <div class="mcp-row-ctl">
+          <input type="text" id="site_host" name="row[site_host]" class="mcp-input" value="{$settings.site_host|htmlentities}" placeholder="例如 www.example.com">
+        </div>
+      </div>
+
+      <div class="mcp-row">
+        <div class="mcp-row-main">
+          <label class="mcp-row-label" for="allowed_hosts">额外允许域名</label>
+          <p class="mcp-row-desc">留空即可；有反向代理或内网地址时再加，多个用逗号分隔。</p>
+        </div>
+        <div class="mcp-row-ctl">
+          <input type="text" id="allowed_hosts" name="row[allowed_hosts]" class="mcp-input" value="{$settings.allowed_hosts|htmlentities}" placeholder="api.example.com,10.0.0.5">
+        </div>
+      </div>
+
+      <div class="mcp-row">
+        <div class="mcp-row-main">
+          <label class="mcp-row-label" for="audit_days">审计保留（天）</label>
+          <p class="mcp-row-desc">0 表示不自动清理。审计只记参数摘要，不存正文和令牌。</p>
+        </div>
+        <div class="mcp-row-ctl">
+          <input type="number" id="audit_days" name="row[audit_days]" class="mcp-input mcp-input--num" value="{$settings.audit_days}" min="0" max="3650">
+        </div>
+      </div>
+
+      <div class="mcp-settings-foot">
+        <span class="mcp-foot-hint">保存后立即生效</span>
+        <button type="submit" class="mcp-btn mcp-btn--primary" lay-submit lay-filter="mcp-setting">保存安全设置</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<script>
+layui.use(['badou', 'form'], function () {
+  var $ = layui.$;
+  var bdForm = layui.bdForm;
+
+  /* ---------- 复制 ---------- */
+  function flash(btn) {
+    if (!btn.data('label')) btn.data('label', btn.text());
+    btn.addClass('is-done').text('已复制');
+    clearTimeout(btn.data('timer'));
+    btn.data('timer', setTimeout(function () {
+      btn.removeClass('is-done').text(btn.data('label'));
+    }, 1600));
+  }
+  function legacyCopy(text) {
+    var area = $('<textarea>').val(text).css({ position: 'fixed', top: '-1000px' }).appendTo('body');
+    area[0].select();
+    try { document.execCommand('copy'); } catch (e) {}
+    area.remove();
+  }
+  $(document).on('click', '[data-copy]', function () {
+    var btn = $(this);
+    var target = $(btn.attr('data-copy'));
+    if (!target.length) return;
+    var text = target[0].textContent.trim();
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { flash(btn); }, function () { legacyCopy(text); flash(btn); });
+      return;
+    }
+    legacyCopy(text);
+    flash(btn);
+  });
+
+  /* ---------- 跳到其它后台页面 ---------- */
+  $(document).on('click', 'a[data-tab]', function (e) {
+    var el = this;
+    var tab = window.parent && window.parent !== window ? window.parent.layui : null;
+    if (!tab || !tab.tab || !tab.tab.addTabOnlyByElem) return;
+    e.preventDefault();
+    tab.tab.addTabOnlyByElem('content', {
+      id: el.getAttribute('href'),
+      title: el.getAttribute('data-title') || el.textContent,
+      url: el.href,
+      close: true
+    });
+  });
+
+  /* ---------- 接入方式 ---------- */
+  var tabs = $('.mcp-tab');
+  function selectTab(tab, focus) {
+    tabs.each(function () {
+      var on = this === tab;
+      $(this).attr('aria-selected', on ? 'true' : 'false').attr('tabindex', on ? '0' : '-1');
+      $('#' + $(this).attr('aria-controls')).toggleClass('is-active', on).prop('hidden', !on);
+    });
+    if (focus) {
+      tab.focus();
+      if (window.history && history.replaceState) {
+        history.replaceState(null, '', '#' + tab.getAttribute('data-panel'));
+      }
+    }
+  }
+  tabs.on('click', function () { selectTab(this, true); });
+  tabs.on('keydown', function (e) {
+    var i = tabs.index(this);
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    selectTab(tabs.eq((i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length)[0], true);
+  });
+  if (location.hash) {
+    var initial = tabs.filter('[data-panel="' + location.hash.slice(1) + '"]');
+    if (initial.length) selectTab(initial[0], false);
+  }
+
+  /* ---------- 开关 ---------- */
+  $('.mcp-switch').on('click', function () {
+    var btn = $(this);
+    var on = btn.attr('aria-checked') !== 'true';
+    btn.attr('aria-checked', on ? 'true' : 'false');
+    btn.find('.mcp-switch-text').text(on ? btn.data('on') : btn.data('off'));
+    $(btn.data('input')).val(on ? '1' : '0');
+  });
+
+  /* ---------- 代码高亮：只改显示，复制仍取原文 ---------- */
+  function escapeHtml(text) {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function highlight(text, lang) {
+    // 单次扫描：替换进去的 span 不会再被后面的规则二次处理
+    var html = escapeHtml(text);
+    if (lang === 'json') {
+      return html.replace(/("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?)/g, function (match, str, colon, lit, num) {
+        if (lit) return '<span class="t-lit">' + lit + '</span>';
+        if (num) return '<span class="t-num">' + num + '</span>';
+        return '<span class="' + (colon ? 't-key' : 't-str') + '">' + str + '</span>' + (colon || '');
+      });
+    }
+    if (lang === 'yaml') {
+      return html.replace(/(#[^\n]*)|("[^"\n]*")|^(\s*(?:-\s+)?)([\w.@$-]+)(:)/gm, function (match, cmt, str, indent, key) {
+        if (cmt) return '<span class="t-cmt">' + cmt + '</span>';
+        if (str) return '<span class="t-str">' + str + '</span>';
+        return indent + '<span class="t-key">' + key + '</span>:';
+      });
+    }
+    if (lang === 'bash') {
+      return html.replace(/(--[\w-]+)|("[^"\n]*")/g, function (match, flag, str) {
+        return flag ? '<span class="t-key">' + flag + '</span>' : '<span class="t-str">' + str + '</span>';
+      });
+    }
+    return html;
+  }
+  function paintCode(el) {
+    if (!el || !el.length) return;
+    var lang = el.attr('data-lang');
+    if (!lang || lang === 'text') return;
+    el.html(highlight(el.text(), lang));
+  }
+  $('.mcp-code[data-lang]').each(function () { paintCode($(this)); });
+
+  /* ---------- 自检 ---------- */
+  function renderChecks(checks) {
+    checks = checks || [];
+    var bad = 0;
+    var rows = '';
+    checks.forEach(function (item) {
+      if (!item.ok) bad++;
+      rows += '<div class="mcp-check' + (item.ok ? '' : ' mcp-check--bad') + '">'
+        + '<i class="mcp-led' + (item.ok ? '' : ' mcp-led--bad') + '"></i>'
+        + '<div><div class="mcp-check-name">' + layui.util.escape(item.name) + '</div>'
+        + (item.detail ? '<div class="mcp-check-detail">' + layui.util.escape(item.detail) + '</div>' : '')
+        + '</div></div>';
+    });
+    var summary = bad === 0
+      ? '<b>' + checks.length + ' / ' + checks.length + '</b> 项正常，可以开始接入。'
+      : '<b>' + (checks.length - bad) + ' / ' + checks.length + '</b> 项正常，' + bad + ' 项需要处理。';
+    var box = $('#mcp-health-result').removeClass('mcp-checks--idle');
+    box.html(checks.length
+      ? '<div class="mcp-checks-summary"><span>' + summary + '</span></div>' + rows
+      : '<div class="mcp-checks-idle"><span>没有返回检查项。</span></div>');
+  }
+  $('#btn-mcp-health').on('click', function () {
+    var btn = $(this).prop('disabled', true).text('检查中…');
+    layui.badou.api.ajax({ url: "{:url('mcp/health')}", type: 'get', loading: false }, function (checks) {
+      renderChecks(checks);
+      btn.prop('disabled', false).text('重新运行');
+    }, function () {
+      renderChecks([]);
+      btn.prop('disabled', false).text('重新运行');
+    });
+  });
+
+  /* ---------- 八斗助手 ---------- */
+  $('#btn-mcp-helper').on('click', function () {
+    var btn = $(this).prop('disabled', true).text('生成中…');
+    layui.badou.api.ajax({
+      url: "{:url('mcp/helper')}",
+      type: 'post',
+      loading: false,
+      data: { endpoint: $('#mcp-helper-endpoint').val() }
+    }, function (data) {
+      $('#mcp-helper-token').text(data.token);
+      $('#mcp-helper-patch').text(data.patch);
+      paintCode($('#mcp-helper-patch'));
+      $('#mcp-helper-command').text(data.command);
+      paintCode($('#mcp-helper-command'));
+      $('#mcp-helper-empty').prop('hidden', true);
+      $('#mcp-helper-result').prop('hidden', false);
+      btn.prop('disabled', false).text('重新生成');
+    }, function () {
+      btn.prop('disabled', false).text('生成接入配置');
+    });
+  });
+
+  bdForm.api.bindevent($('form.mcp-settings'));
+});
+</script>

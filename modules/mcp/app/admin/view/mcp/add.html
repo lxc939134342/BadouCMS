@@ -1,0 +1,127 @@
+{layout name="layout/form" /}
+<form class="layui-form" method="post" action="{:url('mcp/add')}">
+  {:token_field()}
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">备注名称</label>
+    <div class="layui-input-block">
+      <input type="text" name="row[name]" value="" placeholder="例如 WorkBuddy-运营、本机 DeepSeek Harness"
+             autocomplete="off" class="layui-input" lay-verify="required" maxlength="50">
+      <p class="help-block">用于区分不同 AI 工具，建议写清使用者与用途。</p>
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">业务域</label>
+    <div class="layui-input-block">
+      <input type="checkbox" name="row[scopes][]" value="cms" title="内容（文章、栏目、站点信息）" lay-skin="primary" checked>
+      <input type="checkbox" name="row[scopes][]" value="system" title="系统（附件、环境信息）" lay-skin="primary">
+      <p class="help-block">令牌只能访问勾选业务域内的工具；实际权限仍按绑定账号的后台权限节点判定。</p>
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">允许写操作</label>
+    <div class="layui-input-block">
+      <input type="hidden" id="c-allow_write" name="row[allow_write]" value="0">
+      <input type="checkbox" data-input-id="c-allow_write" lay-skin="switch" lay-text="允许|只读" value="1">
+      <p class="help-block">开启后仍走两阶段确认：先返回预览，用户同意后才真正执行。新增、修改、删除、发布都算写操作。</p>
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">仅本机调用</label>
+    <div class="layui-input-block">
+      <input type="hidden" id="c-local_only" name="row[local_only]" value="0">
+      <input type="checkbox" data-input-id="c-local_only" lay-skin="switch" lay-text="是|否" value="1">
+      <p class="help-block">适合在服务器上运行本地 Agent：只接受 127.0.0.1 / ::1 的请求，令牌即使泄露也无法从公网使用。</p>
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">来源 IP 白名单</label>
+    <div class="layui-input-block">
+      <input type="text" name="row[ip_allow]" value="" placeholder="留空不限制；支持 1.2.3.4 或 10.0.0.0/8，逗号分隔"
+             autocomplete="off" class="layui-input">
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">绑定语言</label>
+    <div class="layui-input-block">
+      <select name="row[acode]">
+        <option value="">跟随站点默认语言</option>
+        {volist name="languages" id="lang"}
+        <option value="{$lang.acode}">{$lang.name}（{$lang.acode}）</option>
+        {/volist}
+      </select>
+      <p class="help-block">工具参数未传 language 时使用该语言，避免写入到错误站点语言。</p>
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">每分钟上限</label>
+    <div class="layui-input-block">
+      <input type="number" name="row[rate_limit]" value="120" min="10" max="3000" class="layui-input">
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">有效期（天）</label>
+    <div class="layui-input-block">
+      <input type="number" name="row[expire_days]" value="0" min="0" max="3650" class="layui-input">
+      <p class="help-block">0 表示永久；临时给外部工具使用时建议 7～30 天。</p>
+    </div>
+  </div>
+
+  <div class="layui-form-item layui-form-text">
+    <label class="layui-form-label">工具白名单</label>
+    <div class="layui-input-block">
+      <textarea name="row[tool_allow]" placeholder="留空表示按业务域放行；填写后只允许列出的工具，每行一个或逗号分隔" class="layui-textarea"></textarea>
+    </div>
+  </div>
+
+  <div class="layui-form-item layui-form-text">
+    <label class="layui-form-label">工具黑名单</label>
+    <div class="layui-input-block">
+      <textarea name="row[tool_deny]" placeholder="优先级最高，例如 cms_article_publish" class="layui-textarea"></textarea>
+    </div>
+  </div>
+
+  <div class="layui-form-item layer-footer hide">
+    <div class="layui-input-block">
+      <button class="layui-btn btn-theme-color" lay-submit lay-filter="mcp-token-add">生成令牌</button>
+      <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+    </div>
+  </div>
+</form>
+
+<script>
+layui.use(['badou', 'form'], function () {
+  var bdForm = layui.bdForm;
+  var form = layui.form;
+  var $ = layui.$;
+
+  // 开关与隐藏字段同步：不依赖未提交的 checkbox 值
+  form.on('switch', function (data) {
+    var id = $(data.elem).attr('data-input-id');
+    if (id) {
+      $('#' + id).val(data.elem.checked ? '1' : '0');
+    }
+  });
+
+  bdForm.api.bindevent($('form.layui-form'), function (data, ret) {
+    var token = ret && ret.data && ret.data.token ? ret.data.token : '';
+    if (token) {
+      parent.layui.layer.alert(
+        '<div style="line-height:1.9">令牌只会显示这一次，请立即复制保存：' +
+        '<div style="margin-top:8px;padding:10px;background:#f7f7f7;border-radius:4px;word-break:break-all;font-family:monospace">' +
+        layui.util.escape(token) + '</div>' +
+        '<div style="margin-top:8px;color:#999">关闭后无法再次查看；丢失只能重置。</div></div>',
+        { title: '令牌已生成', area: ['520px', 'auto']}
+      );
+    }
+    return true;
+  });
+});
+</script>
