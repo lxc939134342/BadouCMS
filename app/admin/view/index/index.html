@@ -41,7 +41,7 @@
       <div id="control" class="layui-layout-control"></div>
       <!-- 顶 部 右 侧 菜 单 -->
       <ul class="layui-nav layui-layout-right" lay-bar="disabled">
-        {foreach :hook('admin_top_begin',[],true) as $hook} {$hook|raw}
+        {foreach :hook('admin_top_begin',['auth'=>$auth],true) as $hook} {$hook|raw}
         {/foreach}
         <li class="layui-nav-item layui-hide-xs">
           <a href="/" target="_blank" class="layui-icon layui-icon-home"></a>
@@ -112,7 +112,7 @@
         <li class="layui-nav-item layui-hide-xs">
           <a href="#" class="menuSearch layui-icon layui-icon-search"></a>
         </li>
-        {foreach :hook('admin_top_end',[],true) as $hook} {$hook|raw}
+        {foreach :hook('admin_top_end',['auth'=>$auth],true) as $hook} {$hook|raw}
         {/foreach}
         <!-- 主 题 配 置 -->
         <li class="layui-nav-item setting">
