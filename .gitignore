@@ -17,11 +17,12 @@ node_modules
 moduledev.*
 moduledev
 .workbuddy
-/modules
+/modules/*
 !/modules/cms
 !/modules/nkeditor
 !/modules/upgrade
 !/modules/aiagent
+!/modules/mcp
 CLAUDE.md
 AGENTS.md
 .agents/*
@@ -31,3 +32,4 @@ AGENTS.md
 !.agents/skills/badoucms/**
 /tests/
 composer.lock
+/config/mcp-secret.php
