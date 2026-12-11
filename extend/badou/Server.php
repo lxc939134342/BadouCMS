@@ -1571,21 +1571,18 @@ class Server
 
     public static function getModuleInfo($name, $force = false)
     {
-        if (!$force) {
-            $info = Config::get($name);
-            if ($info) {
-                return $info;
-            }
+        // 模块清单只认 info.ini：不能再用 Config::get($name)。
+        // 插件允许自带 config/<模块名>.php，那样取到的是插件运行配置，
+        // 启用/停用插件时会被当成“模块信息”写回 info.ini，把清单冲掉。
+        static $cache = [];
+        if (!$force && isset($cache[$name])) {
+            return $cache[$name];
         }
-        $info = [];
-        $modulePath = self::getModuleDir($name);
-        $infoFile = $modulePath . 'info.ini';
-        if (is_file($infoFile)) {
-            $info = Config::load($infoFile, $name);
-        }
-        Config::set($info, $name);
 
-        return $info ? $info : [];
+        $infoFile = self::getModuleDir($name) . 'info.ini';
+        $info = is_file($infoFile) ? (parse_ini_file($infoFile, true, INI_SCANNER_TYPED) ?: []) : [];
+
+        return $cache[$name] = is_array($info) ? $info : [];
     }
 
     /**
