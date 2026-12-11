@@ -23,6 +23,10 @@ moduledev
 !/modules/upgrade
 !/modules/aiagent
 !/modules/mcp
+# 框架升级包解包暂存目录：升级时由升级包生成、复制到根目录后清空，打包时已排除
+/modules/upgrade/up/
+# cms 模块清单：启用/升级时由框架按实际文件重新生成，仓库不跟踪（已在 1a772816 移除）
+/modules/cms/.modulerc
 CLAUDE.md
 AGENTS.md
 .agents/*
@@ -33,3 +37,5 @@ AGENTS.md
 /tests/
 composer.lock
 /config/mcp-secret.php
+# MCP 协议参数：安装插件时按默认值生成，各站点自行维护
+/config/mcp.php
