@@ -76,7 +76,7 @@ return [
         [
             'name' => 'cms_article_read',
             'label' => '读取文章',
-            'description' => '读取当前后台语言下的 CMS 文章正文，最多 12000 字。',
+            'description' => '读取当前后台语言下的 CMS 文章正文，最多 12000 字。已发布文章同时返回公开链接 url，无法公开访问时为 null。',
             'permission' => 'cms.content/index',
             'properties' => [['name' => 'id', 'type' => 'integer', 'description' => '文章 ID', 'required' => true]],
             'handler' => static fn (AgentContext $context, array $input): array =>
@@ -94,7 +94,7 @@ return [
         [
             'name' => 'cms_article_publish',
             'label' => '发布文章',
-            'description' => '发布指定 CMS 文章。须先读取并确认唯一目标，系统将请求人工审批。',
+            'description' => '发布指定 CMS 文章并返回公开链接 url，无法公开访问时为 null。须先读取并确认唯一目标，系统将请求人工审批。',
             'permission' => 'cms.content/multi',
             // 可选：默认 false；true 或审批原因文字表示需要审批，如 '发布文章需要批准'。
             // 是否自动批准由当前会话设置控制；没有配置 approval 的工具不会因描述中提到审批就暂停。

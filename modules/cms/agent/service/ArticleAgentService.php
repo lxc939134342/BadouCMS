@@ -8,6 +8,7 @@ use app\admin\model\cms\ContentSort;
 use app\admin\model\cms\Models;
 use app\common\agent\AgentContext;
 use app\common\ai\AiService;
+use app\index\model\cms\Content as PublicContent;
 
 /** CMS 文章 AI 业务与数据访问统一放在 Agent 内。 */
 class ArticleAgentService extends CmsAgentService
@@ -59,10 +60,14 @@ class ArticleAgentService extends CmsAgentService
     public function read(int $id): array
     {
         $article = $this->findArticle($id);
-        return [
+        $result = [
             'id' => (int)$article->id, 'title' => (string)$article->title, 'status' => (int)$article->status,
             'content' => mb_substr(strip_tags((string)$article->content), 0, 12000),
         ];
+        if ((int)$article->status === 1) {
+            $result['url'] = $this->receiptUrl($id, (string)$article->acode);
+        }
+        return $result;
     }
 
     /** 只返回摘要供预览，不写入文章。 */
@@ -78,9 +83,59 @@ class ArticleAgentService extends CmsAgentService
     public function publish(int $id): array
     {
         $article = $this->findArticle($id);
-        if ((int)$article->status === 1) return ['id' => $id, 'published' => true, 'changed' => false];
-        $article->save(['status' => 1]);
-        return ['id' => $id, 'title' => (string)$article->title, 'published' => true, 'changed' => true];
+        $changed = (int)$article->status !== 1;
+        $result = ['id' => $id, 'published' => true, 'changed' => $changed];
+        if ($changed) {
+            $article->save(['status' => 1]);
+            $result['title'] = (string)$article->title;
+        }
+        $result['url'] = $this->receiptUrl($id, (string)$article->acode);
+        return $result;
+    }
+
+    private function receiptUrl(int $id, string $language): ?string
+    {
+        $article = PublicContent::alias('a')
+            ->join('cms_content_sort b', 'a.scode=b.scode AND a.acode=b.acode')
+            ->join('cms_model c', 'b.mcode=c.mcode')
+            ->join('cms_area d', 'a.acode=d.acode')
+            ->where([
+                'a.id' => $id, 'a.acode' => $language, 'a.status' => 1,
+                'b.status' => 1, 'c.status' => 1, 'c.type' => 2, 'd.status' => 1,
+            ])
+            ->field([
+                'a.id', 'a.acode', 'a.scode', 'a.filename', 'a.outlink', 'a.gid',
+                'b.gid AS sort_gid', 'b.filename AS sortfilename', 'c.type', 'c.urlname', 'd.domain AS area_domain',
+            ])
+            ->find();
+        if (!$article || $article->outlink || (int)$article->gid !== 0 || (int)$article->sort_gid !== 0) {
+            return null;
+        }
+
+        $link = $article->link;
+        if ($link === '') {
+            return null;
+        }
+
+        $request = request();
+        $areaDomain = trim((string)$article->area_domain);
+        $domain = $areaDomain ?: $request->domain();
+        if (!preg_match('#^https?://#i', $domain)) {
+            $domain = $request->scheme() . '://' . $domain;
+        }
+
+        if ($language !== get_default_lang()) {
+            $languageSegment = rawurlencode($language);
+            $directoryMode = (int)get_sys_config('url_rule_type') === 1;
+            if ($areaDomain !== '' && $directoryMode && str_starts_with($link, '/' . $languageSegment . '/')) {
+                $link = substr($link, strlen($languageSegment) + 1);
+            }
+            if ($areaDomain === '' && !$directoryMode) {
+                $link .= (str_contains($link, '?') ? '&' : '?') . 'lg=' . $languageSegment;
+            }
+        }
+
+        return rtrim($domain, '/') . '/' . ltrim($link, '/');
     }
 
     /** 与后台文章列表保持相同的语言和文章模型范围。 */
