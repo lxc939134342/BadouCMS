@@ -2,7 +2,9 @@
 
 namespace app\admin\controller;
 
+
 use app\admin\model\Admin;
+use app\admin\model\Config as ConfigModel;
 use app\common\agent\AgentContext;
 use app\common\controller\Backend;
 use modules\mcp\exception\McpException;
@@ -11,7 +13,6 @@ use modules\mcp\model\McpToken;
 use modules\mcp\model\McpTool;
 use modules\mcp\service\PolicyService;
 use modules\mcp\service\HelperService;
-use modules\mcp\service\SettingService;
 use modules\mcp\service\SiteService;
 use modules\mcp\service\TokenService;
 
@@ -79,7 +80,7 @@ class Mcp extends Backend
             ]);
         }
 
-        $this->assign('languages', (new SiteService())->info()['languages']);
+        $this->assign('languages', (new SiteService())->languages());
         $this->assign('row', [
             'scopes'     => ['cms'],
             'allow_write' => 0,
@@ -146,7 +147,7 @@ class Mcp extends Backend
         }
 
         $this->assign('row', $row);
-        $this->assign('languages', (new SiteService())->info()['languages']);
+        $this->assign('languages', (new SiteService())->languages());
 
         return $this->view->fetch();
     }
@@ -330,8 +331,8 @@ class Mcp extends Backend
     public function guide()
     {
         // 首次打开指引时登记当前域名，Host 校验从此有确定的取值。
-        if (SettingService::get('site_host') === '') {
-            SettingService::save(['site_host' => (string)$this->request->host(true)]);
+        if ((string)get_sys_config('mcp_site_host', 'mcp') === '') {
+            $this->saveSettings(['site_host' => (string)$this->request->host(true)]);
         }
 
         $root = (string)$this->request->root();
@@ -370,7 +371,7 @@ class Mcp extends Backend
             ],
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
-        $settings = SettingService::all();
+        $settings = $this->settingsMap();
         $warnings = [];
         // MCP 的工具清单与执行器都由 AI 后台助手提供，缺了它端点必然 503，先在这里说清楚。
         if (!class_exists(\modules\aiagent\library\Runtime::class)) {
@@ -415,7 +416,7 @@ class Mcp extends Backend
         }
 
         try {
-            SettingService::save([
+            $this->saveSettings([
                 'enabled'                  => !empty($data['enabled']) ? '1' : '0',
                 'loopback_only'            => !empty($data['loopback_only']) ? '1' : '0',
                 'allow_insecure_localhost' => !empty($data['allow_insecure_localhost']) ? '1' : '0',
@@ -500,11 +501,12 @@ class Mcp extends Backend
                 : ($agentInstalled ? '已安装但未启用，MCP 端点会返回 503' : '未安装，MCP 必须依赖它提供工具注册中心与执行器'),
         ];
 
-        $secret = root_path() . 'config/mcp-secret.php';
+        // 密钥放在插件目录，旧站点可能还留在根 config/
+        $pepperOk = strlen((string)get_sys_config('mcp_pepper', 'mcp')) >= 32;
         $checks[] = [
             'name'   => '令牌密钥',
-            'ok'     => is_file($secret),
-            'detail' => is_file($secret) ? 'config/mcp-secret.php 已生成' : '缺少 config/mcp-secret.php，所有令牌不可用',
+            'ok'     => $pepperOk,
+            'detail' => $pepperOk ? '已生成（配置组 mcp）' : '缺少令牌密钥，所有令牌不可用，请重新启用插件',
         ];
 
         $toolCount = 0;
@@ -527,7 +529,7 @@ class Mcp extends Backend
             'detail' => $toolError !== '' ? $toolError : ('当前账号可用 ' . $toolCount . ' 个工具'),
         ];
 
-        $settings = SettingService::all();
+        $settings = $this->settingsMap();
         $checks[] = [
             'name'   => 'Host 校验',
             'ok'     => trim((string)($settings['site_host'] ?? '')) !== '',
@@ -551,6 +553,35 @@ class Mcp extends Backend
         ];
 
         $this->success('', null, $checks);
+    }
+
+    /** 运行期设置（框架配置组 mcp）转成页面用的键名。 */
+    private function settingsMap(): array
+    {
+        $values = (array)get_sys_config('', 'mcp');
+
+        return [
+            'enabled'                  => (string)($values['mcp_enabled'] ?? '1'),
+            'site_host'                => (string)($values['mcp_site_host'] ?? ''),
+            'allowed_hosts'            => (string)($values['mcp_allowed_hosts'] ?? ''),
+            'loopback_only'            => (string)($values['mcp_loopback_only'] ?? '0'),
+            'allow_insecure_localhost' => (string)($values['mcp_allow_insecure_localhost'] ?? '1'),
+            'audit_days'               => (string)($values['mcp_audit_days'] ?? '90'),
+        ];
+    }
+
+    /** 写回运行期设置，沿用框架的配置表与缓存清理方式。 */
+    private function saveSettings(array $values): void
+    {
+        $rows = [];
+        foreach ($values as $name => $value) {
+            $rows[] = [
+                'name' => 'mcp_' . $name, 'title' => '', 'type' => 'string', 'group' => 'mcp',
+                'content' => [], 'value' => (string)$value, 'rule' => '', 'tip' => '', 'extend' => '',
+            ];
+        }
+        (new ConfigModel())->setSysConfig($rows, true);
+        ConfigModel::clearCache();
     }
 
     private function tokenRow(McpToken $row, array $usernames): array

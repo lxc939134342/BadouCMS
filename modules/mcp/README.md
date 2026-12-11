@@ -17,7 +17,7 @@
 | --- | --- |
 | PHP 8.1+ | 与主程序一致 |
 | AI 后台助手插件（`aiagent`） | 提供工具注册中心、工具执行器与 Neuron 依赖；未启用时端点返回明确错误 |
-| MySQL 5.7+ / MariaDB | 新建 4 张表：令牌、审计、工具开关、运行时设置 |
+| MySQL 5.7+ / MariaDB | 新建 3 张表：令牌、审计、工具开关；运行期设置写在框架配置组 `mcp`（`bd_config`） |
 | 伪静态 | 推荐；没有伪静态时可用 `/mcp.php` 入口 |
 
 ### 通过后台安装
@@ -39,14 +39,21 @@
 默认不开放的能力即使混在批量请求里也会被后端跳过，提示里会说明跳过了几个。
 没有 `mcp/tooltoggle` 权限的账号看不到勾选列，也就不会出现"能选不能改"的列表。
 
-### 本地安装（不经过插件市场）
+### 安装与卸载
 
-```bash
-php modules/mcp/bin/install.php
-```
+插件按 BadouCMS 的模块约定打包：`modules/mcp/` 下的 `app/`、`public/` 就是需要覆盖到项目根目录的文件
+（框架启用插件时会把这些目录复制到根目录，然后删掉插件里的副本）；
+`modules/mcp/settings/` 不属于复制范围，配置与密钥始终留在插件目录里，
+安装/启停全部交给后台「插件管理」，插件包内不再带独立安装脚本：
 
-脚本会把插件的 `app/`、`config/`、`public/` 复制到项目根目录，写入 `.modulerc`，建表并注册菜单。
-重复执行是幂等的：已存在的 `config/mcp.php`、`config/mcp-secret.php` 不会被覆盖。
+- 安装/启用：框架扫描 `app/`、`public/`，复制到项目根目录并写入 `.modulerc`，
+  再调用 `modules\mcp\Mcp::install()` 建表、生成令牌密钥、注册后台菜单；
+- 停用：移除 `app/` 下的复制文件与 `public/mcp.php`，注销菜单，配置与数据表保留；
+- 升级：替换 `modules/mcp/` 后走插件升级，SQL 全部是 `CREATE TABLE IF NOT EXISTS`，令牌与审计记录不会被清。
+
+配置跟着框架走：协议参数（暴露名单、限流、协议版本…）写在框架的 `config/mcp.php`，
+安装时若文件不存在则按 `Mcp::DEFAULTS` 生成，之后以文件为准、重新启用也不会覆盖；
+运行期开关（启用端点、域名、仅本机、审计天数）与令牌 pepper 走框架配置组 `mcp`，声明在 `modules/mcp/config.php`，安装时写入 `bd_config`。
 
 ---
 
@@ -82,7 +89,7 @@ php modules/mcp/bin/install.php
 1. 令牌勾选 **“仅本机调用”**：只接受 `127.0.0.1` / `::1`，令牌泄露也无法从公网使用；
 2. 不勾选“允许写操作”，除非确实需要 AI 修改内容；
 3. 本机可用 `http://127.0.0.1`，公网必须是 HTTPS（否则 403 `https_required`）；
-4. 全局可以再开一层 **“仅本机访问”**（`mcp_setting.loopback_only`），把整个端点限制在回环地址；
+4. 全局可以再开一层 **“仅本机访问”**（配置键 `mcp_loopback_only`），把整个端点限制在回环地址；
 5. 令牌只通过环境变量或 `0600` 权限文件传给桥接脚本，不出现在命令行参数里。
 
 ### 3.3 传输与来源校验
@@ -91,14 +98,14 @@ php modules/mcp/bin/install.php
 - `Origin`：浏览器发起的跨站请求一律拒绝，不返回 CORS 头；
 - 请求体上限 256 KB，单条字符串 100000 字，批量请求最多 10 条；
 - 令牌级 + IP 级限流，超限返回 429 与 `Retry-After`；
-- 令牌摘要 = `sha256(令牌 + pepper)`，`pepper` 保存在 `config/mcp-secret.php`（0600，已在 `.gitignore` 中）；密钥缺失时端点直接 503，不会用可预测值兜底；
+- 令牌摘要 = `sha256(令牌 + pepper)`，`pepper` 是配置组 `mcp` 的 `mcp_pepper`（安装时随机生成）；密钥缺失时端点直接 503，不会用可预测值兜底；
 - 审计记录令牌 ID、管理员、工具、参数摘要、状态、耗时、IP、UA，正文只保留摘要，默认 90 天。
 
 ### 3.4 默认不开放的能力
 
 `expose.deny` 默认包含：`source_*`（读写源码）、`module_install/uninstall/upgrade/config/toggle/import/store/list/info/tables`、
 `admin_*`、`user_*`、`menu_rule_*`、`crud_*`、`log_tail`、`admin_log_search`、`attachment_delete`。
-确需开放时改 `config/mcp.php` 并单独签发运维令牌。
+确需开放时改 `config/mcp.php` 的 `expose.deny` 并单独签发运维令牌。
 
 ---
 
@@ -228,15 +235,21 @@ node helper-mcp-sync.mjs --url "https://站点/mcp" --token "bd_mcp_xxx"
 | `allow_query_token` | 是否允许 `?token=`，默认关闭 |
 | `trust_proxy` | 反向代理场景是否信任 `X-Forwarded-For`，默认关闭 |
 
-运行时安全设置（启用端点、站点域名、额外域名、仅本机、本机允许 HTTP、审计天数）在后台“连接指引”页保存，存在 `mcp_setting` 表，避免让用户改服务器文件。
+运行时安全设置（启用端点、站点域名、额外域名、仅本机、本机允许 HTTP、审计天数）在后台“连接指引”页保存，落到框架配置组 `mcp`（`bd_config`），键名统一 `mcp_` 前缀，遵循插件配置进库的约定。
+
+> **插件配置与插件清单的边界**
+> `Server::getModuleInfo()` 旧实现会先 `Config::get($name)`，模块名恰好是 `mcp` 时会把 `config/mcp.php`
+> 当成模块信息，启用/停用插件时写回 `modules/mcp/info.ini`，冲掉插件清单。
+> 现在该方法只读 `info.ini`（`parse_ini_file` + 请求内静态缓存），两者彻底分开，`config/mcp.php` 可以放心使用。
 
 ---
 
 ## 7. 升级、卸载与数据
 
-- 升级：安装新包后执行 `php modules/mcp/bin/install.php` 或后台升级，SQL 使用 `CREATE TABLE IF NOT EXISTS`，保留令牌与审计；
-- 卸载：`php modules/mcp/bin/uninstall.php` 只删除 `app/` 下复制的文件与 `public/mcp.php`，注销菜单；
-- `config/mcp.php`、`config/mcp-secret.php` 与 4 张表一律保留。删除 `mcp-secret.php` 会让所有权牌立即失效，这是应急止血手段。
+- 升级：后台「插件管理」升级或替换 `modules/mcp/` 后升级，SQL 使用 `CREATE TABLE IF NOT EXISTS`，保留令牌与审计；
+- 卸载：后台卸载只删除 `app/` 下复制的文件与 `public/mcp.php`，并注销菜单；
+- 3 张表（令牌、审计、工具）与配置组 `mcp` 一律保留；卸载只回收 `app/`、`config/` 复制件、`public/mcp.php`，并移除菜单与配置组。
+  删掉配置组里的 `mcp_pepper` 会让所有权牌立即失效，这是应急止血手段。
 
 ---
 

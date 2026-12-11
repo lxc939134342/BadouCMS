@@ -2,6 +2,7 @@
 
 namespace app\mcp\library;
 
+
 /**
  * 把插件里已有的工具参数声明转换成 MCP 需要的 JSON Schema，并做一次服务端校验。
  * 工具定义只有 name/type/description/required/enum/nullable，转换规则集中在这里，

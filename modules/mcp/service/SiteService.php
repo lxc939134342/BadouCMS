@@ -14,6 +14,19 @@ class SiteService
     public function info(): array
     {
         $config = get_sys_config();
+        $languages = $this->languages();
+
+        return [
+            'site_name'        => (string)($config['site_name'] ?? ''),
+            'version'          => (string)config('badouadmin.version'),
+            'languages'        => $languages,
+            'default_language' => $this->pickDefaultLanguage($languages),
+        ];
+    }
+
+    /** 站点语言列表；语言表缺失或 CMS 未启用时返回空数组，不抛异常。 */
+    public function languages(): array
+    {
         $languages = [];
 
         try {
@@ -25,22 +38,28 @@ class SiteService
                 ];
             }
         } catch (\Throwable $e) {
-            // 语言表缺失时只返回站点基础信息
+            // 语言表缺失时按空列表处理，回落到配置里的默认语言
         }
 
-        return [
-            'site_name'        => (string)($config['site_name'] ?? ''),
-            'version'          => (string)config('badouadmin.version'),
-            'languages'        => $languages,
-            'default_language' => $this->defaultLanguage($languages),
-        ];
+        return $languages;
     }
 
+    /**
+     * 默认语言编码。
+     * 注意：取不到语言列表时**不能**回头调用 info()，否则 info() → 本方法 → info() 会无限递归
+     * （历史上就是这样把“新增令牌”“MCP 端点”打成 500 空白的）。
+     */
     public function defaultLanguage(array $languages = []): string
     {
         if ($languages === []) {
-            $languages = $this->info()['languages'];
+            $languages = $this->languages();
         }
+
+        return $this->pickDefaultLanguage($languages);
+    }
+
+    private function pickDefaultLanguage(array $languages): string
+    {
         foreach ($languages as $item) {
             if (!empty($item['default'])) {
                 return (string)$item['acode'];
@@ -49,6 +68,7 @@ class SiteService
         if (isset($languages[0]['acode'])) {
             return (string)$languages[0]['acode'];
         }
+
         return (string)(config('lang.default_lang') ?? 'cn');
     }
 

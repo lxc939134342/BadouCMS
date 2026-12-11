@@ -19,6 +19,9 @@ use think\Request;
  */
 class TokenService
 {
+    /** 同一请求内复用 pepper，避免重复查表 */
+    private static ?string $pepper = null;
+
     public const TOKEN_PREFIX = 'bd_mcp_';
 
     // 令牌可授权的业务域；工具名不是 cms_ 开头的一律归入 system。
@@ -154,26 +157,22 @@ class TokenService
         return hash('sha256', $plain . $this->pepper());
     }
 
+    /**
+     * 令牌 pepper：安装时生成并写入框架配置组 mcp（mcp_pepper），这里只读。
+     */
     public function pepper(): string
     {
-        $file = root_path() . 'config' . DIRECTORY_SEPARATOR . 'mcp-secret.php';
-        if (!is_file($file)) {
-            $file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'mcp-secret.php';
-        }
-        if (is_file($file)) {
-            $secret = include $file;
-            if (is_array($secret) && is_string($secret['pepper'] ?? null) && strlen($secret['pepper']) >= 32) {
-                return $secret['pepper'];
-            }
+        if (self::$pepper !== null) {
+            return self::$pepper;
         }
 
-        $fallback = (string)config('mcp.pepper');
-        if (strlen($fallback) >= 32) {
-            return $fallback;
+        $pepper = (string)get_sys_config('mcp_pepper', 'mcp');
+        if (strlen($pepper) >= 32) {
+            return self::$pepper = $pepper;
         }
 
         // 缺少密钥时宁可不可用，也不能用可预测的值计算摘要。
-        throw new McpException('server_misconfigured', '服务端缺少 MCP 令牌密钥，请重新安装插件或运行安装脚本', 503, -32603);
+        throw new McpException('server_misconfigured', '服务端缺少 MCP 令牌密钥，请重新安装或启用 MCP 接入插件', 503, -32603);
     }
 
     public function clientIp(Request $request): string

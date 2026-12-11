@@ -1,0 +1,86 @@
+<?php
+
+/**
+ * MCP 接入的运行期设置（框架配置组 mcp）。
+ * 安装时由 modules/mcp/Mcp.php 写入 bd_config，后台「连接指引 → 安全设置」里修改。
+ * 协议参数（暴露名单、限额、协议版本）在 config/mcp.php，不放这里。
+ */
+return [
+    [
+        'name'    => 'mcp_enabled',
+        'title'   => '启用端点',
+        'type'    => 'switch',
+        'group'   => 'mcp',
+        'content' => [],
+        'value'   => '1',
+        'rule'    => '',
+        'tip'     => '关闭后端点返回 503，已签发令牌保留，重新打开即可继续用',
+        'extend'  => '',
+    ],
+    [
+        'name'    => 'mcp_site_host',
+        'title'   => '站点域名',
+        'type'    => 'string',
+        'group'   => 'mcp',
+        'content' => [],
+        'value'   => '',
+        'rule'    => '',
+        'tip'     => '用于 Host 校验，首次打开连接指引时自动登记',
+        'extend'  => '',
+    ],
+    [
+        'name'    => 'mcp_allowed_hosts',
+        'title'   => '额外允许的域名',
+        'type'    => 'string',
+        'group'   => 'mcp',
+        'content' => [],
+        'value'   => '',
+        'rule'    => '',
+        'tip'     => '逗号分隔，例如 api.example.com,10.0.0.5',
+        'extend'  => '',
+    ],
+    [
+        'name'    => 'mcp_loopback_only',
+        'title'   => '仅本机访问',
+        'type'    => 'switch',
+        'group'   => 'mcp',
+        'content' => [],
+        'value'   => '0',
+        'rule'    => '',
+        'tip'     => '只接受 127.0.0.1 与 ::1 的请求',
+        'extend'  => '',
+    ],
+    [
+        'name'    => 'mcp_allow_insecure_localhost',
+        'title'   => '本机允许 HTTP',
+        'type'    => 'switch',
+        'group'   => 'mcp',
+        'content' => [],
+        'value'   => '1',
+        'rule'    => '',
+        'tip'     => '关闭后本机也必须走 HTTPS',
+        'extend'  => '',
+    ],
+    [
+        'name'    => 'mcp_audit_days',
+        'title'   => '审计保留天数',
+        'type'    => 'number',
+        'group'   => 'mcp',
+        'content' => [],
+        'value'   => '90',
+        'rule'    => 'required',
+        'tip'     => '0 表示不自动清理',
+        'extend'  => '',
+    ],
+    [
+        'name'    => 'mcp_pepper',
+        'title'   => '令牌密钥',
+        'type'    => 'string',
+        'group'   => 'mcp',
+        'content' => [],
+        'value'   => '',
+        'rule'    => '',
+        'tip'     => '安装时自动生成，删除或修改会让所有权牌立即失效',
+        'extend'  => '',
+    ],
+];

@@ -1,4 +1,4 @@
--- MCP 接入插件数据表：访问令牌、调用审计、工具开关、运行时安全设置。
+-- MCP 接入插件数据表：访问令牌、调用审计、工具开关（运行期设置存框架配置组 mcp）。
 -- MySQL 5.7～8.4 均使用 InnoDB + utf8mb4；表中不保存任何明文令牌。
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -70,21 +70,3 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__mcp_tool` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `mcp_tool_name` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='MCP 工具开关';
-
--- ----------------------------
--- 运行时安全设置（避免让用户在服务器上改 PHP 配置文件）
--- ----------------------------
-CREATE TABLE IF NOT EXISTS `__PREFIX__mcp_setting` (
-  `name` varchar(50) NOT NULL COMMENT 'enabled、site_host、allowed_hosts、loopback_only 等',
-  `value` text,
-  `update_time` int(10) unsigned NOT NULL DEFAULT '0',
-  PRIMARY KEY (`name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='MCP 运行时设置';
-
-INSERT INTO `__PREFIX__mcp_setting` (`name`, `value`, `update_time`) VALUES
-('enabled', '1', UNIX_TIMESTAMP()),
-('site_host', '', UNIX_TIMESTAMP()),
-('allowed_hosts', '', UNIX_TIMESTAMP()),
-('loopback_only', '0', UNIX_TIMESTAMP()),
-('allow_insecure_localhost', '1', UNIX_TIMESTAMP()),
-('audit_days', '90', UNIX_TIMESTAMP());

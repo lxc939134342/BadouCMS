@@ -1,4 +1,9 @@
 {layout name="layout/form" /}
+<style>
+  .mcp-advanced-toggle { font-size: 13px; color: #4e73df; }
+  .mcp-advanced-toggle .layui-icon { font-size: 12px; margin-left: 4px; }
+</style>
+
 <form class="layui-form" method="post" action="{:url('mcp/edit')}">
   {:token_field()}
   <input type="hidden" name="row[id]" value="{$row.id}">
@@ -39,6 +44,35 @@
   </div>
 
   <div class="layui-form-item">
+    <label class="layui-form-label">有效期（天）</label>
+    <div class="layui-input-block">
+      <input type="number" name="row[expire_days]" value="" min="0" max="3650" class="layui-input"
+             placeholder="留空保持不变；0 表示永久">
+      <p class="help-block">当前：{if $row.expire_time}{:date('Y-m-d H:i', (int)$row['expire_time'])} 到期{else}永久有效{/if}</p>
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <label class="layui-form-label">状态</label>
+    <div class="layui-input-block">
+      <select name="row[status]">
+        <option value="normal" {if $row.status == 'normal'}selected{/if}>正常</option>
+        <option value="hidden" {if $row.status == 'hidden'}selected{/if}>停用</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="layui-form-item">
+    <div class="layui-input-block">
+      <a href="javascript:;" class="mcp-advanced-toggle" data-target="mcp-advanced">
+        高级选项（仅本机、IP 白名单、限流、语言、工具白/黑名单）
+        <i class="layui-icon layui-icon-down"></i>
+      </a>
+    </div>
+  </div>
+
+  <div id="mcp-advanced" class="hide">
+  <div class="layui-form-item">
     <label class="layui-form-label">仅本机调用</label>
     <div class="layui-input-block">
       <input type="hidden" id="c-local_only" name="row[local_only]" value="{$row.local_only}">
@@ -74,25 +108,6 @@
     </div>
   </div>
 
-  <div class="layui-form-item">
-    <label class="layui-form-label">有效期（天）</label>
-    <div class="layui-input-block">
-      <input type="number" name="row[expire_days]" value="" min="0" max="3650" class="layui-input"
-             placeholder="留空保持不变；0 表示永久">
-      <p class="help-block">当前：{if $row.expire_time}{:date('Y-m-d H:i', (int)$row['expire_time'])} 到期{else}永久有效{/if}</p>
-    </div>
-  </div>
-
-  <div class="layui-form-item">
-    <label class="layui-form-label">状态</label>
-    <div class="layui-input-block">
-      <select name="row[status]">
-        <option value="normal" {if $row.status == 'normal'}selected{/if}>正常</option>
-        <option value="hidden" {if $row.status == 'hidden'}selected{/if}>停用</option>
-      </select>
-    </div>
-  </div>
-
   <div class="layui-form-item layui-form-text">
     <label class="layui-form-label">工具白名单</label>
     <div class="layui-input-block">
@@ -105,6 +120,8 @@
     <div class="layui-input-block">
       <textarea name="row[tool_deny]" class="layui-textarea" placeholder="优先级最高">{$row.tool_deny|htmlentities}</textarea>
     </div>
+  </div>
+
   </div>
 
   <div class="layui-form-item layer-footer hide">
@@ -128,6 +145,17 @@ layui.use(['badou', 'form'], function () {
     var id = $(data.elem).attr('data-input-id');
     if (id) {
       $('#' + id).val(data.elem.checked ? '1' : '0');
+    }
+  });
+
+  // 高级选项默认收起，需要的人再展开
+  $('.mcp-advanced-toggle').on('click', function () {
+    var box = $('#' + $(this).data('target'));
+    box.toggleClass('hide');
+    var opened = !box.hasClass('hide');
+    $(this).find('i').toggleClass('layui-icon-down', !opened).toggleClass('layui-icon-up', opened);
+    if (opened) {
+      form.render();
     }
   });
 

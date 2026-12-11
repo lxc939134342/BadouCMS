@@ -20,7 +20,7 @@ final class Guard
 
     public static function assert(Request $request, array $settings, array $config): void
     {
-        if (($settings['enabled'] ?? '1') !== '1') {
+        if ((string)($settings['mcp_enabled'] ?? '1') !== '1') {
             throw new McpException('disabled', 'MCP 接入已在后台停用', 503, JsonRpc::INTERNAL_ERROR);
         }
 
@@ -38,12 +38,12 @@ final class Guard
         $ip = $tokens->clientIp($request);
         $loopback = $tokens->isLocalRequest($request);
 
-        if (($settings['loopback_only'] ?? '0') === '1' && !$loopback) {
+        if ((string)($settings['mcp_loopback_only'] ?? '0') === '1' && !$loopback) {
             throw new McpException('forbidden', '已开启“仅本机访问”，拒绝来源 ' . $ip, 403, -32002);
         }
 
         // 本机 Agent 常用 http://127.0.0.1，公网访问一律要求 HTTPS。
-        $insecureAllowed = $loopback && ($settings['allow_insecure_localhost'] ?? '1') === '1';
+        $insecureAllowed = $loopback && (string)($settings['mcp_allow_insecure_localhost'] ?? '1') === '1';
         if (!$request->isSsl() && !$insecureAllowed) {
             throw new McpException('https_required', 'MCP 必须通过 HTTPS 访问，避免令牌在传输中泄露', 403, -32002);
         }
@@ -87,7 +87,7 @@ final class Guard
 
     public static function hostList(array $settings): array
     {
-        $raw = (string)($settings['allowed_hosts'] ?? '') . ',' . (string)($settings['site_host'] ?? '');
+        $raw = (string)($settings['mcp_allowed_hosts'] ?? '') . ',' . (string)($settings['mcp_site_host'] ?? '');
         $list = [];
 
         foreach (preg_split('/[\s,]+/', $raw) ?: [] as $item) {

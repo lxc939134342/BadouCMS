@@ -2,6 +2,7 @@
 
 namespace app\mcp\library;
 
+
 use app\common\agent\AgentContext;
 use app\common\agent\AgentToolExecutor;
 use modules\mcp\exception\McpException;
@@ -10,7 +11,6 @@ use modules\mcp\model\McpTool;
 use modules\mcp\service\AuditService;
 use modules\mcp\service\ConfirmService;
 use modules\mcp\service\PolicyService;
-use modules\mcp\service\SettingService;
 use modules\mcp\service\SiteService;
 use modules\mcp\service\TokenService;
 use think\facade\Cache;
@@ -55,8 +55,8 @@ class Protocol
 
     public function __construct()
     {
-        $this->config = (array)config('mcp');
-        $this->settings = SettingService::all();
+        $this->config = config('mcp') ?: [];
+        $this->settings = get_sys_config('', 'mcp') ?: [];
         $this->audit = new AuditService();
     }
 

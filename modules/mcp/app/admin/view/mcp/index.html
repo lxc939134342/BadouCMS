@@ -51,31 +51,31 @@ layui.use(['badou'], function () {
     toolbar: '#toolbar-mcp-token',
     cols: [[
       { type: 'checkbox'},
-      { field: 'id', title: 'ID', width: 70, sort: true},
-      { field: 'name', title: '备注', minWidth: 140},
-      { field: 'admin_text', title: '绑定账号', width: 120, search: false},
-      { field: 'token_prefix', title: '令牌', width: 150, search: false, templet: function (d) {
-        return '<span class="layui-font-gray">' + layui.util.escape(d.token_prefix) + '</span>';
+      { field: 'name', title: '备注', minWidth: 150},
+      { field: 'token_prefix', title: '令牌', width: 200, search: false, templet: function (d) {
+        return '<code style="white-space:nowrap">' + layui.util.escape(d.token_prefix) + '</code>';
       }},
       { field: 'scopes', title: '业务域', width: 110, search: false},
-      { field: 'allow_write', title: '写权限', width: 90, search: false},
-      { field: 'local_only', title: '仅本机', width: 90, search: false},
-      { field: 'expire_time', title: '有效期至', width: 170, search: false, templet: function (d) {
-        return d.expire_time ? layui.util.toDateString(d.expire_time * 1000) : '永久';
+      { field: 'allow_write', title: '权限', width: 90, search: false, templet: function (d) {
+        return d.allow_write === '允许'
+          ? '<span class="layui-badge layui-bg-orange">可写</span>'
+          : '<span class="layui-badge layui-bg-green">只读</span>';
       }},
-      { field: 'last_used_time', title: '最近使用', width: 170, search: false, templet: function (d) {
-        return d.last_used_time ? layui.util.toDateString(d.last_used_time * 1000) : '未使用';
+      { field: 'expire_time', title: '有效期至', width: 150, search: false, templet: function (d) {
+        return d.expire_time ? layui.util.toDateString(d.expire_time * 1000, 'yyyy-MM-dd HH:mm') : '永久';
       }},
-      { field: 'last_used_ip', title: '来源 IP', width: 140, search: false},
+      { field: 'last_used_time', title: '最近使用', width: 150, search: false, templet: function (d) {
+        return d.last_used_time ? layui.util.toDateString(d.last_used_time * 1000, 'yyyy-MM-dd HH:mm') : '未使用';
+      }},
       {
         field: 'status',
         title: '状态',
-        width: 100,
+        width: 90,
         templet: bdTable.api.formatter.status,
         searchList: { normal: '正常', hidden: '停用'},
         custom: { normal: 'green', hidden: 'orange'},
       },
-      { title: '操作', width: 140, align: 'center', templet: bdTable.api.formatter.operate},
+      { title: '操作', width: 130, align: 'center', templet: bdTable.api.formatter.operate},
     ]],
   });
 });
